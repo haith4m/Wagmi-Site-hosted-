@@ -9,11 +9,13 @@ export function SignupForm() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
     setError(null);
+    setNotice(null);
     const form = new FormData(e.currentTarget);
     try {
       const res = await fetch("/api/auth/signup", {
@@ -25,9 +27,13 @@ export function SignupForm() {
           password: form.get("password"),
         }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as { error?: string; needsEmailConfirmation?: boolean };
       if (!res.ok) {
         setError(data.error ?? "Could not create your account.");
+        return;
+      }
+      if (data.needsEmailConfirmation) {
+        setNotice("Check your email to confirm your account, then sign in.");
         return;
       }
       router.push("/dashboard");
@@ -46,8 +52,9 @@ export function SignupForm() {
           {error}
         </p>
       )}
+      {notice && <p role="status" className="border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-foreground">{notice}</p>}
       <Field label="Full name" htmlFor="displayName">
-        <Input id="displayName" name="displayName" placeholder="e.g. Aisha Morgan" required minLength={3} autoComplete="name" />
+        <Input id="displayName" name="displayName" placeholder="e.g. Jordan Smith" required minLength={3} autoComplete="name" />
       </Field>
       <Field label="Email" htmlFor="email">
         <Input id="email" name="email" type="email" placeholder="you@example.com" required autoComplete="email" />

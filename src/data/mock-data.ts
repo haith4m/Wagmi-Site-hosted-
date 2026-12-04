@@ -302,13 +302,9 @@ const seedParticipants: EventParticipant[] = [
   },
 ];
 
-export const mockGallery: GalleryItem[] = [];
-
 /**
- * Seed gallery items kept unexported — the feed starts empty for real member
- * uploads. The CRUD seam is already live — POST/PATCH/DELETE under /api/gallery
- * and the admin desk publishes and moderates items through the same service.
- * To restore the demo content, point `mockGallery` at `seedGallery` again.
+ * Curated gallery images shown until member uploads are wired to storage.
+ * The CRUD seam is already live — POST/PATCH/DELETE under /api/gallery.
  */
 const seedGallery: GalleryItem[] = [
   {
@@ -378,6 +374,8 @@ const seedGallery: GalleryItem[] = [
     createdAt: iso("2026-09-08"),
   },
 ];
+
+export const mockGallery: GalleryItem[] = [...seedGallery];
 
 export const mockCommunity: CommunityContent[] = [];
 

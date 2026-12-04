@@ -1,30 +1,39 @@
 import type { Metadata } from "next";
-import { Archivo_Black, Inter, Caveat, Space_Mono } from "next/font/google";
+import localFont from "next/font/local";
+import Script from "next/script";
 import "./globals.css";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
+import { MotionDirector } from "@/components/motion/motion-director";
 
-const display = Archivo_Black({
+const display = localFont({
+  src: "../../public/fonts/archivo-black-latin.woff2",
   weight: "400",
   variable: "--font-display",
-  subsets: ["latin"],
+  display: "swap",
 });
 
-const body = Inter({
+const body = localFont({
+  src: "../../public/fonts/inter-latin.woff2",
+  weight: "100 900",
   variable: "--font-body",
-  subsets: ["latin"],
+  display: "swap",
 });
 
-const script = Caveat({
-  weight: ["600", "700"],
+const script = localFont({
+  src: "../../public/fonts/caveat-latin.woff2",
+  weight: "600 700",
   variable: "--font-script",
-  subsets: ["latin"],
+  display: "swap",
 });
 
-const kicker = Space_Mono({
-  weight: ["400", "700"],
+const kicker = localFont({
+  src: [
+    { path: "../../public/fonts/space-mono-regular-latin.woff2", weight: "400", style: "normal" },
+    { path: "../../public/fonts/space-mono-bold-latin.woff2", weight: "700", style: "normal" },
+  ],
   variable: "--font-kicker",
-  subsets: ["latin"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -43,7 +52,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       suppressHydrationWarning
     >
       <head>
-        <script
+        <Script
+          id="wagmi-theme-init"
+          strategy="beforeInteractive"
           dangerouslySetInnerHTML={{
             __html:
               '(function(){try{var t=localStorage.getItem("wagmi-theme");if(t!=="light"&&t!=="dark"){t="light";}document.documentElement.classList.toggle("dark",t==="dark");document.documentElement.style.colorScheme=t;}catch(e){}})();',
@@ -51,6 +62,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         />
       </head>
       <body suppressHydrationWarning className="min-h-full flex flex-col bg-background text-foreground">
+        <MotionDirector />
         <SiteHeader />
         <div className="flex-1">{children}</div>
         <SiteFooter />
@@ -58,4 +70,3 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     </html>
   );
 }
-

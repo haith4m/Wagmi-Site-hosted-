@@ -1,21 +1,21 @@
 @import "tailwindcss";
 
 /* ============================================================
-   WAGMI Club — final warm-neutral theme system
-   Light: warm cream / near-black ink / sand accents
-   Dark:  near-black / warm off-white ink / sand accents
+   WAGMI Club — clean neutral theme system
+   Light: white / near-black ink / sand accents
+   Dark:  black / warm off-white ink / sand accents
    No lime / neon / blue / purple. Photography stays colourful.
    ============================================================ */
 
 /* ---------- Light (default) ---------- */
 :root {
   color-scheme: light;
-  --background: #F2ECDF;
-  --surface:    #E9E1D0;
-  --surface-2:  #DED2BA;
+  --background: #FFFFFF;
+  --surface:    #F7F7F5;
+  --surface-2:  #EEEEEA;
   --foreground: #1B1611;
-  --muted:      #6F6659;
-  --muted-2:    #8A7F6C;
+  --muted:      #5D554A;
+  --muted-2:    #746A5B;
   --beige:      #C8B08A;
   --beige-2:    #B59C73;
   --accent:     #C8B08A;
@@ -30,16 +30,16 @@
 /* ---------- Dark ---------- */
 html.dark {
   color-scheme: dark;
-  --background: #12100C;
-  --surface:    #1C1813;
-  --surface-2:  #262019;
+  --background: #000000;
+  --surface:    #111111;
+  --surface-2:  #1A1A1A;
   --foreground: #F1E9D8;
-  --muted:      #A89E8C;
-  --muted-2:    #7E7462;
+  --muted:      #C3B9A7;
+  --muted-2:    #9A907E;
   --beige:      #C8B08A;
   --beige-2:    #8A7353;
   --accent:     #C8B08A;
-  --accent-ink:#12100C;
+  --accent-ink:#000000;
   --border:     rgba(241, 233, 216, 0.16);
   --border-strong: rgba(241, 233, 216, 0.26);
   --line:       rgba(241, 233, 216, 0.16);
@@ -93,7 +93,7 @@ hr { border: 0; border-top: 1px solid var(--line); margin: 0; }
 .font-display {
   font-family: var(--font-display), "Archivo Black", "Arial Black", "Impact", sans-serif;
   text-transform: uppercase;
-  letter-spacing: -0.02em;
+  letter-spacing: 0;
   line-height: 0.9;
   font-weight: 400;
 }
@@ -175,9 +175,70 @@ html, body { overflow-x: clip; }
 button, a, input, select, textarea {
   transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease, transform 0.16s ease, opacity 0.16s ease;
 }
+
+/* Editorial scroll language. Content is visible by default so a failed script never hides it. */
+@media (prefers-reduced-motion: no-preference) {
+  .scroll-reveal[data-revealed="false"] {
+    opacity: 0;
+    transform: translate3d(0, 18px, 0);
+  }
+  .motion-auto-reveal {
+    transition: opacity 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--auto-delay, 0ms), transform 620ms cubic-bezier(0.22, 1, 0.36, 1) var(--auto-delay, 0ms);
+    will-change: opacity, transform;
+  }
+  .motion-auto-reveal[data-motion-revealed="false"] {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0);
+  }
+  .scroll-reveal {
+    transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms), transform 700ms cubic-bezier(0.22, 1, 0.36, 1) var(--reveal-delay, 0ms);
+    will-change: opacity, transform;
+  }
+  .scroll-heading__line { display: block; overflow: hidden; }
+  .scroll-heading__word {
+    display: inline-block;
+    margin-inline-end: 0.18em;
+    transition: opacity 720ms cubic-bezier(0.22, 1, 0.36, 1), transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: calc(var(--reveal-delay, 0ms) + var(--word-index) * 42ms);
+  }
+  .scroll-heading[data-revealed="false"] .scroll-heading__word {
+    opacity: 0;
+    transform: translate3d(0, 0.7em, 0);
+  }
+  .scroll-media { --media-progress: 0; overflow: hidden; }
+  .scroll-media > img,
+  .scroll-media > span,
+  .scroll-media > div {
+    transform: translate3d(0, calc((var(--media-progress) - 0.5) * -18px), 0) scale(1.035);
+    transition: transform 120ms linear;
+    will-change: transform;
+  }
+  .scroll-media--hero > img,
+  .scroll-media--hero > span,
+  .scroll-media--hero > div {
+    transform: scale(calc(1 + var(--media-progress) * 0.26));
+    transform-origin: center;
+  }
+  .motion-auto-media {
+    transform: translate3d(0, calc((var(--auto-media-progress) - 0.5) * -14px), 0) scale(1.025);
+    transition: transform 120ms linear;
+    will-change: transform;
+  }
+}
+@media (max-width: 639px) and (prefers-reduced-motion: no-preference) {
+  .scroll-reveal[data-revealed="false"] { transform: translate3d(0, 12px, 0); }
+  .scroll-heading__word { transition-delay: calc(var(--reveal-delay, 0ms) + var(--word-index) * 28ms); }
+  .scroll-media > img,
+  .scroll-media > span,
+  .scroll-media > div { transform: translate3d(0, calc((var(--media-progress) - 0.5) * -8px), 0) scale(1.02); }
+  .scroll-media--hero > img,
+  .scroll-media--hero > span,
+  .scroll-media--hero > div { transform: scale(calc(1 + var(--media-progress) * 0.12)); }
+  .motion-auto-media { transform: translate3d(0, calc((var(--auto-media-progress) - 0.5) * -7px), 0) scale(1.015); }
+}
 :focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 ::selection { background: var(--beige-2); color: var(--foreground); }
 html.dark ::selection { background: var(--beige-2); color: var(--foreground); }
@@ -229,6 +290,16 @@ html.dark .photo-authentic {
 }
 .cart-input option { background: var(--surface); color: var(--foreground); }
 
+select {
+  color-scheme: light;
+  background-color: var(--background);
+}
+html.dark select { color-scheme: dark; }
+select option {
+  background-color: var(--background);
+  color: var(--foreground);
+}
+
 /* Nav logo: black artwork filled with theme colour via CSS mask (no filters) */
 .logo-mask {
   display: inline-block;
@@ -237,7 +308,27 @@ html.dark .photo-authentic {
   mask: url("/wagmi-logo.png") no-repeat center / contain;
   transition: background-color 0.2s ease;
 }
-.logo-mask:hover,
-.logo-mask--active {
+.logo-mask--black { background-color: #000; }
+.logo-mask--white { background-color: #fff; }
+.logo-mask--glass {
+  background-color: rgba(255, 255, 255, 0.58);
+  filter: drop-shadow(0 1px 18px rgba(255, 255, 255, 0.2));
+}
+.login-brand-logo { filter: none; }
+html.dark .login-brand-logo { filter: invert(1); }
+.glass-panel,
+.glass-action {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  backdrop-filter: blur(14px) saturate(120%);
+  -webkit-backdrop-filter: blur(14px) saturate(120%);
+}
+.glass-action:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.18);
+}
+.logo-mask:not(.logo-mask--white):not(.logo-mask--glass):hover,
+.group:hover .logo-mask:not(.logo-mask--white):not(.logo-mask--glass) {
   background-color: #cdbb9d;
 }

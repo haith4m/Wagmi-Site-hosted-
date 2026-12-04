@@ -2,19 +2,26 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Badge } from "@/components/ui/form";
 import { EventActions } from "@/components/admin/event-actions";
+import { EditorialManager } from "@/components/admin/editorial-manager";
+import { CommunityGalleryManager } from "@/components/admin/community-gallery-manager";
 import { GalleryModeration } from "@/components/admin/gallery-moderation";
 import { PostModeration } from "@/components/admin/post-moderation";
+import { LogoutButton } from "@/components/auth/logout-button";
 import { services } from "@/lib/services";
+import { editorialService } from "@/lib/services/editorial";
+import { communityGalleryService } from "@/lib/services/community-gallery";
 import { getCurrentUser } from "@/lib/session";
 import { formatEventDate, formatShortDate, formatTime, initials } from "@/lib/format";
 import { adminUsers } from "@/data/mock-data";
-import type { AdminRole, GalleryItem, CommunityContent } from "@/types";
+import type { AdminRole } from "@/types";
 
 export const dynamic = "force-dynamic";
 
 const TABS = [
   { id: "overview", label: "Overview" },
   { id: "events", label: "Events" },
+  { id: "programmes", label: "Programmes" },
+  { id: "stories", label: "Runner stories" },
   { id: "users", label: "Users" },
   { id: "content", label: "Content" },
   { id: "gallery", label: "Gallery" },
@@ -28,6 +35,7 @@ function canAdmin(role: AdminRole): boolean {
 }
 
 function StatusBadge({ status }: { status: string }) {
+  if (status === "cancelled") return <Badge tone="danger">{status}</Badge>;
   if (status === "published") return <Badge tone="success">{status}</Badge>;
   if (status === "pending") return <Badge tone="warning">{status}</Badge>;
   if (status === "removed") return <Badge tone="danger">{status}</Badge>;
@@ -50,15 +58,19 @@ export default async function AdminPage({
   if (!user) redirect("/login?next=/admin");
   if (!canAdmin(user.role)) redirect("/dashboard");
 
-  const [allEvents, posts, galleryItems, summary, profiles] = await Promise.all([
+  const [allEvents, posts, galleryItems, summary, profiles, programmes, stories, galleryAlbums] = await Promise.all([
     services.events.list(),
     services.community.list(),
     services.gallery.list(),
     services.events.getSummary(),
     services.profiles.list(),
+    editorialService.listProgrammes({ includeDrafts: true }),
+    editorialService.listStories({ includeDrafts: true }),
+    communityGalleryService.listAdminAlbums(),
   ]);
 
   const publishedEvents = allEvents.filter((e) => e.published);
+  const cancelledEvents = allEvents.filter((e) => e.cancelled);
   const pendingPosts = posts.filter((p) => p.status === "pending");
   const pendingGallery = galleryItems.filter((g) => g.status === "pending");
   const upcomingEvents = allEvents
@@ -69,8 +81,13 @@ export default async function AdminPage({
   return (
     <main className="bg-background text-foreground">
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <p className="text-xs uppercase tracking-[0.22em] text-accent">Admin</p>
-        <h1 className="mt-3 text-4xl font-black tracking-tight text-foreground sm:text-5xl">Club control room</h1>
+        <div className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <p className="font-kicker text-[10px] uppercase tracking-[0.2em] text-accent">Private area</p>
+            <h1 className="mt-3 font-display text-5xl leading-[0.86] text-foreground sm:text-6xl">WAGMI ADMIN</h1>
+          </div>
+          <div className="flex items-center gap-4"><Link href="/events/new" className="font-kicker text-[10px] uppercase tracking-[0.16em] text-foreground underline decoration-accent decoration-2 underline-offset-4 hover:text-accent">Create event</Link><LogoutButton /></div>
+        </div>
         <p className="mt-4 max-w-2xl text-lg text-foreground/80">
           Events, members, content, and gallery � everything WAGMI&apos;s crew keeps running.
         </p>
@@ -105,18 +122,18 @@ export default async function AdminPage({
                 <p className="mt-2 text-sm text-accent">{summary.draft} drafts pending</p>
               </div>
               <div className="rounded-3xl border border-foreground/10 bg-surface p-6">
-                <p className="text-sm text-muted">Members</p>
-                <p className="mt-4 text-4xl font-black text-foreground">{profiles.length}</p>
-                <p className="mt-2 text-sm text-accent">growing every week</p>
+                <p className="text-sm text-muted">Upcoming events</p>
+                <p className="mt-4 text-4xl font-black text-foreground">{upcomingEvents.length}</p>
+                <p className="mt-2 text-sm text-accent">currently published</p>
               </div>
               <div className="rounded-3xl border border-foreground/10 bg-surface p-6">
-                <p className="text-sm text-muted">Total RSVPs</p>
-                <p className="mt-4 text-4xl font-black text-foreground">{summary.totalRsvps}</p>
-                <p className="mt-2 text-sm text-accent">across all events</p>
+                <p className="text-sm text-muted">Draft events</p>
+                <p className="mt-4 text-4xl font-black text-foreground">{summary.draft}</p>
+                <p className="mt-2 text-sm text-accent">not publicly visible</p>
               </div>
               <div className="rounded-3xl border border-foreground/10 bg-surface p-6">
-                <p className="text-sm text-muted">Needs review</p>
-                <p className="mt-4 text-4xl font-black text-foreground">{pendingPosts.length + pendingGallery.length}</p>
+                <p className="text-sm text-muted">Cancelled events</p>
+                <p className="mt-4 text-4xl font-black text-foreground">{cancelledEvents.length}</p>
                 <p className="mt-2 text-sm text-accent">
                   {pendingPosts.length} post{pendingPosts.length === 1 ? "" : "s"} � {pendingGallery.length} photo{pendingGallery.length === 1 ? "" : "s"}
                 </p>
@@ -205,10 +222,10 @@ export default async function AdminPage({
                     </div>
                     <p className="text-sm text-foreground/80">{formatShortDate(event.date)}</p>
                     <div><Badge tone="accent">{event.category}</Badge></div>
-                    <div className="hidden md:block"><StatusBadge status={event.status} /></div>
+                    <div className="hidden md:block"><StatusBadge status={event.cancelled ? "cancelled" : event.status} /></div>
                     <div className="md:justify-self-end">
-                      <div className="mb-2 md:hidden"><StatusBadge status={event.status} /></div>
-                      <EventActions id={event.id} published={event.published} />
+                      <div className="mb-2 md:hidden"><StatusBadge status={event.cancelled ? "cancelled" : event.status} /></div>
+                      <EventActions event={event} />
                     </div>
                   </div>
                 ))
@@ -243,6 +260,12 @@ export default async function AdminPage({
               ))}
             </div>
             </div>
+        )}
+        {tab === "programmes" && (
+          <EditorialManager kind="programmes" programmes={programmes} stories={stories} />
+        )}
+        {tab === "stories" && (
+          <EditorialManager kind="stories" programmes={programmes} stories={stories} />
         )}
         {tab === "content" && (
           <>
@@ -291,54 +314,38 @@ export default async function AdminPage({
             )}
           </>
         )}
-         {tab === "gallery" && (
-           <div>
-             <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-               <div>
-                 <h2 className="text-2xl font-black text-foreground">Gallery</h2>
-                 <p className="mt-1 text-sm text-muted">
-                   {galleryItems.length} total � {pendingGallery.length} pending approval
-                 </p>
-               </div>
-               <Link
-                 href="/gallery"
-                 className="inline-flex items-center rounded-full bg-foreground/10 px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-foreground/20"
-               >
-                 View public gallery
-               </Link>
-             </div>
-
-             <div className="overflow-hidden rounded-3xl border border-foreground/10 bg-surface">
-               <div className="hidden grid-cols-[1.6fr_0.8fr_0.7fr_0.6fr_1.4fr] gap-4 border-b border-foreground/10 px-5 py-3 text-xs uppercase tracking-[0.16em] text-muted/80 md:grid">
-                 <p>Photo</p>
-                 <p>Title</p>
-                 <p>Tag</p>
-                 <p>Status</p>
-                 <p className="text-right">Actions</p>
-               </div>
-               {galleryItems.length === 0 ? (
-                 <p className="px-5 py-10 text-center text-sm text-muted">No gallery items yet.</p>
-               ) : (
-                 galleryItems.map((item) => (
-                   <div key={item.id} className="grid grid-cols-1 gap-3 border-b border-foreground/5 px-5 py-4 last:border-0 md:grid-cols-[1.6fr_0.8fr_0.7fr_0.6fr_1.4fr] md:items-center md:gap-4">
-                     <div className="min-w-0">
-                       <div className={`h-16 w-full shrink-0 rounded-xl bg-gradient-to-br ${item.imageClass}`} />
-                       <p className="mt-2 truncate font-bold text-foreground">{item.title}</p>
-                       <p className="mt-0.5 text-xs text-muted/80">{item.caption}</p>
-                     </div>
-                      <p className="truncate text-sm font-semibold text-foreground">{item.title}</p>
-                      <p className="hidden text-sm text-muted md:block">{item.tag}</p>
-                      <div className="hidden md:block"><StatusBadge status={item.status} /></div>
-                      <div className="md:justify-self-end">
-                        <div className="mb-2 md:hidden"><StatusBadge status={item.status} /></div>
-                        <GalleryModeration id={item.id} status={item.status} />
-                      </div>
-                    </div>
-                  ))
-                )}
+        {tab === "gallery" && (
+          <div className="space-y-12">
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-2xl font-black text-foreground">Gallery management</h2>
+                <p className="mt-1 text-sm text-muted">{galleryAlbums.length} albums · {galleryAlbums.filter((album) => album.status === "published").length} published</p>
               </div>
+              <Link href="/gallery" className="inline-flex items-center rounded-full bg-foreground/10 px-4 py-2 text-sm font-semibold text-foreground transition hover:bg-foreground/20">
+                View public gallery
+              </Link>
             </div>
-          )}
+            <CommunityGalleryManager albums={galleryAlbums} events={allEvents} />
+
+            {galleryItems.length ? (
+              <section className="border-t border-line pt-8">
+                <h3 className="font-display text-2xl">Legacy photo submissions</h3>
+                <p className="mt-2 text-sm text-muted">{pendingGallery.length} awaiting moderation.</p>
+                <div className="mt-5 divide-y divide-line border-y border-line">
+                  {galleryItems.map((item) => (
+                    <div key={item.id} className="flex flex-wrap items-center justify-between gap-4 py-4">
+                      <div>
+                        <p className="font-semibold">{item.title}</p>
+                        <p className="mt-1 text-sm text-muted">{item.caption} · {item.status}</p>
+                      </div>
+                      <GalleryModeration id={item.id} status={item.status} />
+                    </div>
+                  ))}
+                </div>
+              </section>
+            ) : null}
+          </div>
+        )}
 
          {tab === "settings" && (
            <div className="max-w-2xl space-y-6">

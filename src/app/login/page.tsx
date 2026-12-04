@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/login-form";
 import { getCurrentUser } from "@/lib/session";
@@ -17,11 +18,15 @@ export default async function LoginPage() {
           <div className="absolute inset-0 bg-background/45" aria-hidden />
           <div className="brush-slash -right-8 top-12 h-[24px] w-[55%] opacity-95" />
           <div className="absolute inset-0 flex flex-col items-center justify-center px-10 text-center">
-            <p className="font-display text-7xl leading-[0.85] text-foreground">WAGMI</p>
-            <p className="font-script -mt-3 rotate-[-6deg] text-5xl text-foreground">Club</p>
-            <p className="mt-8 font-kicker text-[11px] uppercase tracking-[0.24em] text-foreground/60">Run together — Build together</p>
+            <Image
+              src="/wagmi-logo.png"
+              alt="WAGMI Club logo"
+              width={600}
+              height={600}
+              priority
+              className="login-brand-logo h-auto w-56"
+            />
           </div>
-          <p className="absolute bottom-5 left-6 font-kicker text-[10px] uppercase tracking-[0.22em] text-foreground/50">London and beyond</p>
         </div>
         <section className="mx-auto w-full max-w-md px-4 pb-24 pt-14 sm:px-6 lg:pt-20">
           <p className="kicker text-foreground/60">Welcome back</p>
@@ -37,9 +42,6 @@ export default async function LoginPage() {
             <Link href="/signup" className="font-semibold text-accent transition hover:text-accent/85">
               Create an account
             </Link>
-          </p>
-          <p className="mt-2 text-xs text-foreground/35">
-            Forgot your password? Password recovery lands with Supabase Auth.
           </p>
         </section>
       </div>

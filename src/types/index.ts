@@ -8,7 +8,19 @@
 
 export type AdminRole = "super_admin" | "event_manager" | "content_moderator" | "member";
 
-export type EventCategory = "Run" | "Trail" | "Strength" | "Community" | "Recovery";
+export type EventCategory =
+  | "Community Run"
+  | "Training Session"
+  | "Race"
+  | "Social"
+  | "Community Event"
+  | "Special Event"
+  // Legacy values stay supported while existing admin records are migrated.
+  | "Run"
+  | "Trail"
+  | "Strength"
+  | "Community"
+  | "Recovery";
 
 export type EventStatus = "draft" | "published" | "archived";
 
@@ -49,7 +61,15 @@ export interface Event {
   date: string;
   /** 24h clock, HH:MM */
   time: string;
+  /** 24h clock, HH:MM. Optional until supplied by the event editor. */
+  endTime?: string | null;
   location: string;
+  address?: string | null;
+  meetingPoint?: string | null;
+  mapsUrl?: string | null;
+  registrationUrl?: string | null;
+  registrationLabel?: string | null;
+  cancelled?: boolean;
   description: string;
   capacity: number;
   attending: number;
@@ -70,7 +90,14 @@ export interface EventInput {
   category: EventCategory;
   date: string;
   time: string;
+  endTime?: string | null;
   location: string;
+  address?: string | null;
+  meetingPoint?: string | null;
+  mapsUrl?: string | null;
+  registrationUrl?: string | null;
+  registrationLabel?: string | null;
+  cancelled?: boolean;
   description: string;
   capacity: number;
   featured: boolean;
@@ -115,6 +142,160 @@ export interface GalleryItemInput {
   tag: string;
   imageUrl?: string | null;
   imageClass?: string;
+}
+
+export type GalleryAlbumStatus = "draft" | "published";
+
+export interface GalleryPhoto {
+  id: string;
+  albumId: string;
+  originalName: string;
+  altText: string;
+  caption: string;
+  mimeType: string;
+  fileSize: number;
+  width: number;
+  height: number;
+  position: number;
+  thumbnailUrl: string;
+  displayUrl: string;
+  downloadUrl: string;
+}
+
+export interface GalleryAlbum {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  eventId: string | null;
+  eventTitle: string | null;
+  eventCategory: string | null;
+  eventDate: string | null;
+  raceProgramme: string | null;
+  year: number;
+  photographerCredit: string;
+  coverPhotoId: string | null;
+  status: GalleryAlbumStatus;
+  publishedAt: string | null;
+  photos: GalleryPhoto[];
+  photoCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface GalleryAdminAlbum extends GalleryAlbum {
+  permissionConfirmed: boolean;
+  permissionNote: string;
+}
+
+export interface GalleryAlbumInput {
+  title: string;
+  slug: string;
+  description: string;
+  eventId: string | null;
+  eventTitle: string | null;
+  eventCategory: string | null;
+  eventDate: string | null;
+  raceProgramme: string | null;
+  year: number;
+  photographerCredit: string;
+  coverPhotoId: string | null;
+  status: GalleryAlbumStatus;
+  permissionConfirmed: boolean;
+  permissionNote: string;
+}
+
+export type EditorialStatus = "draft" | "published";
+
+export interface Programme {
+  id: string;
+  slug: string;
+  title: string;
+  raceName: string;
+  raceDate: string;
+  communityPlaces: number;
+  introduction: string;
+  purpose: string;
+  objectives: string[];
+  raceInformation: string;
+  trainingJourney: string;
+  updates: string;
+  heroPhotoUrl: string | null;
+  additionalPhotoUrls: string[];
+  videoEmbeds: string[];
+  featured: boolean;
+  status: EditorialStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ProgrammeInput {
+  slug: string;
+  title: string;
+  raceName: string;
+  raceDate: string;
+  communityPlaces: number;
+  introduction: string;
+  purpose: string;
+  objectives: string[];
+  raceInformation: string;
+  trainingJourney: string;
+  updates: string;
+  heroPhotoUrl: string | null;
+  additionalPhotoUrls: string[];
+  videoEmbeds: string[];
+  featured: boolean;
+  status: EditorialStatus;
+}
+
+export const RUNNER_STORY_CATEGORIES = [
+  "First Race",
+  "Personal Milestones",
+  "Why I Run",
+  "Overcoming Setbacks",
+  "Community Stories",
+  "Race Diaries",
+] as const;
+
+export type RunnerStoryCategory = (typeof RUNNER_STORY_CATEGORIES)[number];
+
+export interface RunnerStory {
+  id: string;
+  slug: string;
+  title: string;
+  runnerName: string;
+  category: RunnerStoryCategory;
+  profilePhotoUrl: string | null;
+  content: string;
+  additionalPhotoUrls: string[];
+  videoEmbeds: string[];
+  programmeId: string | null;
+  publicationDate: string | null;
+  tags: string[];
+  consentConfirmed: boolean;
+  consentNote: string;
+  consentRecordedAt: string | null;
+  consentRecordedBy: string | null;
+  status: EditorialStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RunnerStoryInput {
+  slug: string;
+  title: string;
+  runnerName: string;
+  category: RunnerStoryCategory;
+  profilePhotoUrl: string | null;
+  content: string;
+  additionalPhotoUrls: string[];
+  videoEmbeds: string[];
+  programmeId: string | null;
+  publicationDate: string | null;
+  tags: string[];
+  consentConfirmed: boolean;
+  consentNote: string;
+  status: EditorialStatus;
 }
 
 export interface CommunityContent {

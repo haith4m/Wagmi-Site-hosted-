@@ -35,6 +35,12 @@ export const services: Services = {
 
 /** Human readable event category labels. */
 export const CATEGORY_LABELS: Record<string, string> = {
+  "Community Run": "Community Runs",
+  "Training Session": "Training Sessions",
+  Race: "Races",
+  Social: "Socials",
+  "Community Event": "Community Events",
+  "Special Event": "Special Events",
   Run: "Run",
   Trail: "Trail",
   Strength: "Strength",

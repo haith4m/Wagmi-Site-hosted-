@@ -36,11 +36,18 @@ export class MockEventsService implements EventsService {
     const event: Event = {
       id: `evt_${Date.now().toString(36)}`,
       title: input.title.trim(),
-      slug: slugify(input.title),
+      slug: uniqueSlug(input.title),
       category: input.category,
       date: input.date,
       time: input.time,
+      endTime: input.endTime ?? null,
       location: input.location.trim(),
+      address: input.address?.trim() || null,
+      meetingPoint: input.meetingPoint?.trim() || null,
+      mapsUrl: input.mapsUrl?.trim() || null,
+      registrationUrl: input.registrationUrl?.trim() || null,
+      registrationLabel: input.registrationLabel?.trim() || null,
+      cancelled: input.cancelled ?? false,
       description: input.description.trim(),
       capacity: input.capacity,
       attending: 0,
@@ -67,7 +74,14 @@ export class MockEventsService implements EventsService {
     if (patch.category !== undefined) event.category = patch.category;
     if (patch.date !== undefined) event.date = patch.date;
     if (patch.time !== undefined) event.time = patch.time;
+    if (patch.endTime !== undefined) event.endTime = patch.endTime;
     if (patch.location !== undefined) event.location = patch.location.trim();
+    if (patch.address !== undefined) event.address = patch.address?.trim() || null;
+    if (patch.meetingPoint !== undefined) event.meetingPoint = patch.meetingPoint?.trim() || null;
+    if (patch.mapsUrl !== undefined) event.mapsUrl = patch.mapsUrl?.trim() || null;
+    if (patch.registrationUrl !== undefined) event.registrationUrl = patch.registrationUrl?.trim() || null;
+    if (patch.registrationLabel !== undefined) event.registrationLabel = patch.registrationLabel?.trim() || null;
+    if (patch.cancelled !== undefined) event.cancelled = patch.cancelled;
     if (patch.description !== undefined) event.description = patch.description.trim();
     if (patch.capacity !== undefined) event.capacity = patch.capacity;
     if (patch.featured !== undefined) event.featured = patch.featured;
@@ -101,6 +115,7 @@ export class MockEventsService implements EventsService {
   ): Promise<{ event: Event; participant: EventParticipant }> {
     const event = mockEvents.find((e) => e.id === eventId);
     if (!event) throw new Error("Event not found.");
+    if (event.cancelled) throw new Error("This event has been cancelled.");
     if (this.isFull(event)) throw new Error("This event is full.");
 
     const existing = mockParticipants.findIndex((p) => p.eventId === eventId && p.userId === input.userId);
@@ -162,4 +177,15 @@ export function slugify(title: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+}
+
+function uniqueSlug(title: string): string {
+  const base = slugify(title) || "event";
+  let candidate = base;
+  let suffix = 2;
+  while (mockEvents.some((event) => event.slug === candidate)) {
+    candidate = `${base}-${suffix}`;
+    suffix += 1;
+  }
+  return candidate;
 }

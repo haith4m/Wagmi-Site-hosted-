@@ -5,7 +5,23 @@ import type { EventCategory } from "@/types";
 
 export const runtime = "nodejs";
 
-const CATEGORIES: EventCategory[] = ["Run", "Trail", "Strength", "Community", "Recovery"];
+const CATEGORIES: EventCategory[] = [
+  "Community Run",
+  "Training Session",
+  "Race",
+  "Social",
+  "Community Event",
+  "Special Event",
+  "Run",
+  "Trail",
+  "Strength",
+  "Community",
+  "Recovery",
+];
+
+function isEventAdmin(role: string | undefined) {
+  return role === "super_admin" || role === "event_manager";
+}
 
 function parseEventInput(body: Record<string, unknown>) {
   const errors: Record<string, string> = {};
@@ -40,6 +56,13 @@ function parseEventInput(body: Record<string, unknown>) {
       published: Boolean(body.published),
       imageUrl: typeof body.imageUrl === "string" && body.imageUrl ? body.imageUrl : null,
       imageClass: typeof body.imageClass === "string" ? body.imageClass : undefined,
+      endTime: typeof body.endTime === "string" && /^\d{2}:\d{2}$/.test(body.endTime) ? body.endTime : null,
+      address: typeof body.address === "string" ? body.address : null,
+      meetingPoint: typeof body.meetingPoint === "string" ? body.meetingPoint : null,
+      mapsUrl: typeof body.mapsUrl === "string" ? body.mapsUrl : null,
+      registrationUrl: typeof body.registrationUrl === "string" ? body.registrationUrl : null,
+      registrationLabel: typeof body.registrationLabel === "string" ? body.registrationLabel : null,
+      cancelled: Boolean(body.cancelled),
     },
   };
 }
@@ -48,7 +71,7 @@ export async function GET() {
   const events = await services.events.list();
   // Public listing only shows published, upcoming-first events.
   const published = events
-    .filter((e) => e.published)
+    .filter((e) => e.published && e.status === "published")
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   return NextResponse.json({ events: published });
 }
@@ -56,6 +79,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const user = await getRequestUser();
   if (!user) return NextResponse.json({ error: "Sign in to create events." }, { status: 401 });
+  if (!isEventAdmin(user.role)) return NextResponse.json({ error: "You do not have permission to manage events." }, { status: 403 });
 
   try {
     const body = (await request.json()) as Record<string, unknown>;

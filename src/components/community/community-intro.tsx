@@ -1,5 +1,4 @@
 import Image from "next/image";
-import Link from "next/link";
 
 export function CommunityIntro() {
   return (
@@ -28,7 +27,7 @@ export function CommunityIntro() {
           people who show up for each other — on the roads, in the parks, and in life.
         </p>
         <p className="mt-4 text-base leading-relaxed text-muted">
-          We don't care about your pace. We care that you show up.
+          We don&apos;t care about your pace. We care that you show up.
         </p>
       </div>
     </section>

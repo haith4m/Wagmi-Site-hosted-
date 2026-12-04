@@ -2,8 +2,10 @@ import Link from "next/link";
 
 const NAV_ITEMS = [
   { href: "/runs", label: "Runs" },
+  { href: "/programmes", label: "Programmes" },
+  { href: "/stories", label: "Stories" },
   { href: "/community", label: "Community" },
-  { href: "/photos", label: "Photos" },
+  { href: "/gallery", label: "Gallery" },
   { href: "/shop", label: "Shop" },
   { href: "/about", label: "About" },
 ];

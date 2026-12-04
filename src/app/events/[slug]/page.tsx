@@ -21,7 +21,7 @@ export default async function EventDetailPage({
   const user = await getCurrentUser();
   const isAdmin = user?.role === "super_admin" || user?.role === "event_manager";
   // Keep drafts inaccessible to the public.
-  if (!event.published && !isAdmin) notFound();
+  if ((!event.published || event.status !== "published") && !isAdmin) notFound();
 
   const participants = await services.events.listParticipants(event.id);
   const myRsvp = user ? participants.find((p) => p.userId === user.id) : null;
@@ -31,9 +31,9 @@ export default async function EventDetailPage({
 
   return (
     <main className="bg-background text-foreground">
-      {/* Header image */}
-      <section className="relative h-64 sm:h-80">
-        <div className={`absolute inset-0 bg-foreground/10`} />
+      <section className="relative h-64 overflow-hidden bg-surface-2 sm:h-80">
+        {event.imageUrl ? <img src={event.imageUrl} alt="" className="absolute inset-0 h-full w-full object-cover" /> : null}
+        <div className="absolute inset-0 bg-foreground/10" />
         <div className="absolute inset-0 bg-gradient-to-t from-background to-transparent" />
         <div className="absolute inset-x-0 bottom-0 mx-auto max-w-7xl px-4 pb-6 sm:px-6 lg:px-8">
           <div className="flex flex-wrap gap-2">
@@ -59,11 +59,14 @@ export default async function EventDetailPage({
               <div className="border-t border-foreground/10 py-4">
                 <p className="font-kicker text-[11px] uppercase tracking-[0.18em] text-foreground/45">Date & time</p>
                 <p className="mt-2 font-display text-xl text-foreground">{formatEventDate(event.date)}</p>
-                <p className="text-sm text-foreground/60">{formatTime(event.time)}</p>
+                <p className="text-sm text-foreground/60">{formatTime(event.time)}{event.endTime ? ` - ${formatTime(event.endTime)}` : ""}</p>
               </div>
               <div className="border-t border-foreground/10 py-4">
                 <p className="font-kicker text-[11px] uppercase tracking-[0.18em] text-foreground/45">Location</p>
                 <p className="mt-2 font-display text-xl text-foreground">{event.location}</p>
+                {event.meetingPoint ? <p className="mt-1 text-sm text-foreground/60">Meet: {event.meetingPoint}</p> : null}
+                {event.address ? <p className="mt-1 text-sm text-foreground/60">{event.address}</p> : null}
+                {event.mapsUrl ? <a href={event.mapsUrl} target="_blank" rel="noreferrer" className="mt-3 inline-flex font-kicker text-[10px] uppercase tracking-[0.14em] text-foreground underline decoration-accent decoration-2 underline-offset-4 hover:text-accent">Open map</a> : null}
               </div>
               <div className="border-t border-foreground/10 py-4">
                 <p className="font-kicker text-[11px] uppercase tracking-[0.18em] text-foreground/45">Capacity</p>
@@ -79,6 +82,10 @@ export default async function EventDetailPage({
               <h2 className="text-lg font-display uppercase tracking-[0.18em] text-foreground/60">About the session</h2>
               <p className="mt-4 text-base leading-8 text-foreground/60">{event.description}</p>
             </div>
+
+            {event.cancelled ? <div className="mt-8 border border-danger/40 bg-danger/5 p-5"><p className="font-kicker text-[10px] uppercase tracking-[0.16em] text-danger">This event has been cancelled</p><p className="mt-2 text-sm leading-6 text-muted">Please do not travel to this event. Any updates will be shared through WAGMI channels.</p></div> : null}
+
+            {event.registrationUrl && !event.cancelled ? <div className="mt-8"><a href={event.registrationUrl} target="_blank" rel="noreferrer" className="inline-flex border border-foreground bg-foreground px-5 py-3 font-kicker text-[10px] uppercase tracking-[0.16em] text-background hover:bg-accent hover:text-accent-ink">{event.registrationLabel || "Register for this event"}</a></div> : null}
 
             <div className="mt-10">
               <h2 className="text-lg font-display uppercase tracking-[0.18em] text-foreground/60">
@@ -99,7 +106,7 @@ export default async function EventDetailPage({
           </div>
 
           <div className="lg:sticky lg:top-24 self-start">
-            <RsvpPanel event={event} hasRsvp={myRsvp !== null} isFull={isFull} />
+            {event.cancelled ? <div className="border border-danger/35 p-6"><p className="font-kicker text-[10px] uppercase tracking-[0.16em] text-danger">RSVPs are closed</p><p className="mt-3 text-sm leading-6 text-muted">This event is no longer going ahead.</p></div> : <RsvpPanel event={event} hasRsvp={myRsvp !== null} isFull={isFull} />}
             {isAdmin && (
               <div className="mt-5 space-y-3 rounded-md border border-foreground/10 bg-surface p-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.22em] text-foreground/45">Admin</p>

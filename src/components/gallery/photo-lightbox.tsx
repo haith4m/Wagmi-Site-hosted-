@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
+import { useEffect, useRef, useState } from "react";
 
 /** Serializable photo data passed from server components. */
 export interface PhotoTile {
@@ -9,6 +10,11 @@ export interface PhotoTile {
   title: string;
   caption: string;
   tag: string;
+  alt?: string;
+  fullSrc?: string;
+  downloadUrl?: string;
+  width?: number;
+  height?: number;
 }
 
 /**
@@ -20,11 +26,15 @@ function Lightbox({
   total,
   position,
   onClose,
+  onPrevious,
+  onNext,
 }: {
   tile: PhotoTile;
   total: number;
   position: number;
   onClose: () => void;
+  onPrevious?: () => void;
+  onNext?: () => void;
 }) {
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -62,13 +72,20 @@ function Lightbox({
       <div className="flex min-h-full items-center justify-center px-4 py-12">
         <figure className="w-full max-w-4xl" onClick={(event) => event.stopPropagation()}>
           <div className="bw-photo overflow-hidden rounded-md border border-foreground/15 bg-surface">
-            <img
-              src={tile.src}
-              alt={`${tile.title} — ${tile.caption}`}
-              className="mx-auto max-h-[76vh] w-full object-contain"
-            />
+            {tile.width && tile.height ? (
+              <Image
+                src={tile.fullSrc ?? tile.src}
+                alt={tile.alt ?? `${tile.title} — ${tile.caption}`}
+                width={tile.width}
+                height={tile.height}
+                unoptimized
+                className="mx-auto max-h-[76vh] w-full object-contain"
+              />
+            ) : (
+              <img src={tile.fullSrc ?? tile.src} alt={tile.alt ?? `${tile.title} — ${tile.caption}`} className="mx-auto max-h-[76vh] w-full object-contain" />
+            )}
           </div>
-          <figcaption className="mt-4 flex flex-wrap items-baseline justify-between gap-3">
+          <figcaption className="mt-4 flex flex-wrap items-end justify-between gap-4">
             <div>
               <p className="font-kicker text-[10px] uppercase tracking-[0.22em] text-accent">
                 Photo {String(position).padStart(2, "0")} / {String(total).padStart(2, "0")} — {tile.tag}
@@ -76,7 +93,19 @@ function Lightbox({
               <p className="font-display mt-2 text-2xl text-foreground">{tile.title}</p>
               <p className="mt-1 text-sm text-foreground/55">{tile.caption}</p>
             </div>
-            <p className="font-kicker text-[10px] uppercase tracking-[0.22em] text-foreground/40">WAGMI Club / LDN</p>
+            <div className="flex flex-wrap items-center gap-2">
+              {onPrevious ? (
+                <button type="button" onClick={onPrevious} disabled={position <= 1} aria-label="Previous photograph" className="min-h-11 rounded-full border border-foreground/20 px-4 text-sm disabled:opacity-40">Previous</button>
+              ) : null}
+              {onNext ? (
+                <button type="button" onClick={onNext} disabled={position >= total} aria-label="Next photograph" className="min-h-11 rounded-full border border-foreground/20 px-4 text-sm disabled:opacity-40">Next</button>
+              ) : null}
+              {tile.downloadUrl ? (
+                <a href={tile.downloadUrl} className="inline-flex min-h-11 items-center rounded-full bg-foreground px-4 text-sm font-semibold text-background transition hover:bg-accent hover:text-accent-ink">
+                  Download original
+                </a>
+              ) : null}
+            </div>
           </figcaption>
         </figure>
       </div>
@@ -123,6 +152,8 @@ export function usePhotoLightbox(total: number) {
     openIndex,
     open: (index: number) => setOpenIndex(index),
     close: () => setOpenIndex(null),
+    previous: () => setOpenIndex((index) => index === null ? null : Math.max(0, index - 1)),
+    next: () => setOpenIndex((index) => index === null ? null : Math.min(total - 1, index + 1)),
   };
 }
 
@@ -135,17 +166,21 @@ export function PhotoLightboxOverlay({
   total,
   position,
   onClose,
+  onPrevious,
+  onNext,
 }: {
   tile: PhotoTile;
   total: number;
   position: number;
   onClose: () => void;
+  onPrevious?: () => void;
+  onNext?: () => void;
 }) {
-    return <Lightbox tile={tile} total={total} position={position} onClose={onClose} />;
+    return <Lightbox tile={tile} total={total} position={position} onClose={onClose} onPrevious={onPrevious} onNext={onNext} />;
 }
 
 /**
- * Reusable editorial photo grid with lightbox integration.
+ * Responsive masonry photo grid with lightbox integration.
  *
  * Renders a responsive masonry grid of clickable PhotoTiles. Each tile opens
  * the `PhotoLightboxOverlay` with keyboard (←/→/Esc) navigation.
@@ -153,27 +188,26 @@ export function PhotoLightboxOverlay({
  * decide how to handle the empty state.
  *
  * @param photos   PhotoTile[] to render.
- * @param columns  Tailwind grid-cols classes (default: 2–3 col editorial grid).
- * @param tilt     When true, applies the gallery page's row-span/tilt masonry offsets.
+ * @param columns  Tailwind columns classes (default: 1–3 responsive columns).
+ * @param tilt     When true, applies subtle gallery tile offsets.
  */
 export function PhotoLightboxGrid({
   photos,
-  columns = "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3",
+  columns = "columns-1 sm:columns-2 lg:columns-3",
   tilt = false,
 }: {
   photos: PhotoTile[];
   columns?: string;
   tilt?: boolean;
 }) {
-  const { openIndex, open, close } = usePhotoLightbox(photos.length);
+  const { openIndex, open, close, previous, next } = usePhotoLightbox(photos.length);
 
   if (photos.length === 0) return null;
 
   return (
     <>
-      <div className={`grid gap-4 md:[grid-auto-flow:dense] ${columns}`}>
+      <div className={`gap-4 ${columns}`}>
         {photos.map((photo, i) => {
-          const tall = i % 3 === 0;
           const offsetClass = tilt
             ? `${i % 4 === 1 ? "md:mt-8 " : ""}${i % 4 === 3 ? "md:-mt-4 " : ""}`
             : "";
@@ -183,28 +217,29 @@ export function PhotoLightboxGrid({
               type="button"
               onClick={() => open(i)}
               aria-label={`Open ${photo.title}`}
-              className={`group relative block overflow-hidden rounded-md border border-foreground/10 bg-surface ${
-                tilt && tall ? "md:row-span-2 " : ""
-              }${offsetClass}`}
+              className={`group relative mb-4 w-full break-inside-avoid overflow-hidden rounded-md border border-foreground/10 bg-surface ${offsetClass}`}
             >
               <div
-                className={`bw-photo relative w-full overflow-hidden bg-foreground/10 ${
-                  tilt && tall ? "md:h-full md:min-h-80" : "aspect-[4/3]"
-                }`}
+                className={`bw-photo relative w-full overflow-hidden bg-foreground/10 ${photo.src ? "" : "aspect-[4/3]"}`}
                 style={{
                   backgroundImage: `repeating-linear-gradient(${
                     115 + i * 14
                   }deg, color-mix(in srgb, var(--foreground) 12%, transparent) 0 3px, transparent 3px 16px)`,
                 }}
               >
-                {photo.src && (
-                  <img
+                {photo.src && photo.width && photo.height ? (
+                  <Image
                     src={photo.src}
-                    alt={photo.title}
+                    alt={photo.alt ?? photo.title}
+                    width={photo.width}
+                    height={photo.height}
+                    unoptimized
                     loading="lazy"
-                    className="absolute inset-0 h-full w-full object-cover"
+                    className="relative block h-auto w-full"
                   />
-                )}
+                ) : photo.src ? (
+                  <img src={photo.src} alt={photo.alt ?? photo.title} loading="lazy" className="relative block h-auto w-full" />
+                ) : null}
                 <div className="absolute inset-0 bg-gradient-to-t from-background/85 via-transparent to-transparent opacity-80 transition-opacity duration-300 group-hover:opacity-100" />
                 <div className="absolute inset-x-0 bottom-0 p-4">
                   <p className="font-kicker text-[10px] uppercase tracking-[0.2em] text-accent">
@@ -213,8 +248,8 @@ export function PhotoLightboxGrid({
                   <p className="mt-1 text-sm font-bold text-foreground">
                     {photo.title}
                   </p>
-                  <p className="mt-1 font-kicker text-[10px] uppercase tracking-[0.16em] text-foreground/50">
-                    Ektachrome — {photo.caption.slice(0, 28)}
+                  <p className="mt-1 line-clamp-2 text-xs leading-5 text-foreground/60">
+                    {photo.caption}
                   </p>
                 </div>
               </div>
@@ -229,6 +264,8 @@ export function PhotoLightboxGrid({
           total={photos.length}
           position={openIndex + 1}
           onClose={close}
+          onPrevious={previous}
+          onNext={next}
         />
       )}
     </>

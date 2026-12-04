@@ -51,9 +51,6 @@ export function LoginForm() {
       <Field label="Password" htmlFor="password">
         <Input id="password" name="password" type="password" placeholder="••••••••" required minLength={8} autoComplete="current-password" />
       </Field>
-      <p className="text-xs text-muted/80">
-        Demo account: <span className="text-foreground/80">aisha@wagmi.club</span> / <span className="text-foreground/80">demo-password</span>
-      </p>
       <Button type="submit" className="w-full" disabled={busy}>
         {busy ? "Signing in…" : "Sign in"}
       </Button>

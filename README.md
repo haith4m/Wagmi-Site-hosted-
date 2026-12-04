@@ -20,6 +20,20 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Programmes and runner stories
+
+Editorial content is stored in Supabase. Apply `supabase/migrations/20261204150000_editorial_programmes_and_stories.sql` to the existing project after the base profile schema is installed. It creates the programme and story tables, row-level security policies, the public `editorial-media` image bucket, and the two supplied 2027 programme records. The migration is safe to re-run and does not create duplicate programme rows.
+
+Set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (or the legacy anon key) in `.env.local`. Give trusted editors the `super_admin`, `event_manager`, or `content_moderator` role in `profiles`; they can manage content from `/admin?tab=programmes` and `/admin?tab=stories`.
+
+Runner stories remain drafts until an editor records permission and a publication date. Record the permission method and which story/media it covers; do not publish identifiable people without their approval. The supplied programme copy labels unconfirmed information as pending, and no runner stories or profiles are seeded.
+
+## Community gallery
+
+Apply `supabase/migrations/20261204152700_community_gallery.sql` after the profile and editorial migrations. It creates album, photograph, and private permission-record tables with editor-only write policies, plus the private `community-gallery` Storage bucket. Gallery uploads keep original files and create WebP thumbnail/display derivatives; public pages use same-origin image and download routes that only serve photographs in published albums. Individual originals and published album ZIP files are downloadable without an account.
+
+Manage albums at `/admin?tab=gallery`. Save an album draft before uploading images, choose its cover, record permission, then publish. Event selection uses the existing event service and copies its title/date/category into the album record; standalone activities can be created without an event. The current event service is in-memory, so this association is not a foreign key to a persistent events table.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

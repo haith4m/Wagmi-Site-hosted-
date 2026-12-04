@@ -6,10 +6,18 @@ export const runtime = "nodejs";
 
 type Context = { params: Promise<{ id: string }> };
 
+function isEventAdmin(role: string | undefined) {
+  return role === "super_admin" || role === "event_manager";
+}
+
 export async function GET(_request: Request, { params }: Context) {
   const { id } = await params;
   const event = await services.events.getById(id);
   if (!event) return NextResponse.json({ error: "Event not found." }, { status: 404 });
+  const user = await getRequestUser();
+  if ((!event.published || event.status !== "published") && !isEventAdmin(user?.role)) {
+    return NextResponse.json({ error: "Event not found." }, { status: 404 });
+  }
   return NextResponse.json({ event });
 }
 
@@ -17,6 +25,7 @@ export async function PATCH(request: Request, { params }: Context) {
   const { id } = await params;
   const user = await getRequestUser();
   if (!user) return NextResponse.json({ error: "Sign in to edit events." }, { status: 401 });
+  if (!isEventAdmin(user.role)) return NextResponse.json({ error: "You do not have permission to manage events." }, { status: 403 });
 
   try {
     const body = (await request.json()) as Record<string, unknown>;
@@ -42,6 +51,7 @@ export async function DELETE(_request: Request, { params }: Context) {
   const { id } = await params;
   const user = await getRequestUser();
   if (!user) return NextResponse.json({ error: "Sign in to delete events." }, { status: 401 });
+  if (!isEventAdmin(user.role)) return NextResponse.json({ error: "You do not have permission to manage events." }, { status: 403 });
 
   try {
     await services.events.remove(id);

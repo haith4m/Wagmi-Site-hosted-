@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { LinkButton } from "@/components/ui/button";
+import { ScrollMedia } from "@/components/motion/scroll-media";
 
 export const dynamic = "force-static";
 
@@ -33,7 +34,7 @@ export default function AboutPage() {
         <div className="grid gap-10 lg:grid-cols-3 lg:items-start">
           {PHOTOS.map((photo) => (
             <div key={photo.src} className="relative aspect-[4/5] overflow-hidden bg-surface-2">
-              <Image src={photo.src} alt={photo.alt} fill className="photo-cover photo-authentic" sizes="(max-width: 1024px) 100vw, 33vw" />
+              <ScrollMedia className="absolute inset-0"><Image src={photo.src} alt={photo.alt} fill className="photo-cover photo-authentic" sizes="(max-width: 1024px) 100vw, 33vw" /></ScrollMedia>
               <div className="absolute inset-0 photo-overlay opacity-40" />
               <p className="absolute bottom-4 left-4 right-4 font-kicker text-[11px] uppercase tracking-[0.22em] text-white/90 [text-shadow:0_1px_12px_rgba(0,0,0,0.45)]">
                 {photo.caption}
@@ -77,7 +78,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      <section className="border-t border-line bg-surface">
+      <section className="hidden border-t border-line bg-surface">
         <div className="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-14 sm:px-6 lg:grid-cols-[1.2fr_0.8fr] lg:px-8">
           <div>
             <p className="font-display text-5xl leading-[0.85] text-foreground">WAGMI</p>
@@ -89,7 +90,7 @@ export default function AboutPage() {
             <div className="mt-4 flex flex-col gap-2.5">
               <Link href="/runs" className="text-foreground/70 transition hover:text-accent">Runs</Link>
               <Link href="/community" className="text-foreground/70 transition hover:text-accent">Community</Link>
-              <Link href="/photos" className="text-foreground/70 transition hover:text-accent">Photos</Link>
+              <Link href="/gallery" className="text-foreground/70 transition hover:text-accent">Gallery</Link>
               <Link href="/shop" className="text-foreground/70 transition hover:text-accent">Shop</Link>
               <Link href="/about" className="text-foreground/70 transition hover:text-accent">About</Link>
             </div>
