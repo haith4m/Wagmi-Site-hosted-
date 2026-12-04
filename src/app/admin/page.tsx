@@ -73,9 +73,16 @@ export default async function AdminPage({
   const cancelledEvents = allEvents.filter((e) => e.cancelled);
   const pendingPosts = posts.filter((p) => p.status === "pending");
   const pendingGallery = galleryItems.filter((g) => g.status === "pending");
+  const seenSeries = new Set<string>();
   const upcomingEvents = allEvents
     .filter((e) => e.published)
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+    .filter((event) => {
+      if (!event.seriesId) return true;
+      if (seenSeries.has(event.seriesId)) return false;
+      seenSeries.add(event.seriesId);
+      return true;
+    })
     .slice(0, 3);
 
   return (

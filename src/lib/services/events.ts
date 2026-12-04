@@ -1,4 +1,4 @@
-import type { Event, EventInput, EventParticipant, RsvpInput } from "@/types";
+import type { Event, EventInput, EventParticipant, EventRecurrence, RsvpInput } from "@/types";
 import { mockEvents, mockParticipants } from "@/data/mock-data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -22,21 +22,27 @@ export interface EventsService {
 
 export class MockEventsService implements EventsService {
   async list(): Promise<Event[]> {
+    this.#ensureRecurringOccurrences();
     return [...mockEvents];
   }
 
   async getBySlug(slug: string): Promise<Event | null> {
+    this.#ensureRecurringOccurrences();
     return mockEvents.find((e) => e.slug === slug) ?? null;
   }
 
   async getById(id: string): Promise<Event | null> {
+    this.#ensureRecurringOccurrences();
     return mockEvents.find((e) => e.id === id) ?? null;
   }
 
   async create(input: EventInput, createdBy: string): Promise<Event> {
     const now = new Date().toISOString();
+    const id = `evt_${globalThis.crypto.randomUUID()}`;
     const event: Event = {
-      id: `evt_${Date.now().toString(36)}`,
+      id,
+      seriesId: input.recurrence ? id : null,
+      recurrence: input.recurrence ?? null,
       title: input.title.trim(),
       slug: uniqueSlug(input.title),
       category: input.category,
@@ -63,6 +69,7 @@ export class MockEventsService implements EventsService {
       updatedAt: now,
     };
     mockEvents.unshift(event);
+    this.#ensureRecurringOccurrences();
     return event;
   }
 
@@ -91,16 +98,31 @@ export class MockEventsService implements EventsService {
     if (patch.imageUrl !== undefined) event.imageUrl = patch.imageUrl;
     if (patch.imageClass !== undefined) event.imageClass = patch.imageClass;
     event.updatedAt = new Date().toISOString();
+    if (event.seriesId === event.id) {
+      for (const occurrence of mockEvents) {
+        if (occurrence.seriesId !== event.id || occurrence.id === event.id) continue;
+        if (patch.published !== undefined) {
+          occurrence.published = patch.published;
+          occurrence.status = patch.published ? "published" : "draft";
+        }
+        if (patch.cancelled !== undefined) occurrence.cancelled = patch.cancelled;
+      }
+    }
+    this.#ensureRecurringOccurrences();
     return { ...event };
   }
 
   async remove(id: string): Promise<void> {
-    const index = mockEvents.findIndex((e) => e.id === id);
-    if (index === -1) throw new Error("Event not found.");
-    mockEvents.splice(index, 1);
-    // Cascade: remove the event's RSVPs too.
+    const event = mockEvents.find((item) => item.id === id);
+    if (!event) throw new Error("Event not found.");
+    const removedIds = event.seriesId === id
+      ? new Set(mockEvents.filter((item) => item.seriesId === id).map((item) => item.id))
+      : new Set([id]);
     for (let i = mockParticipants.length - 1; i >= 0; i -= 1) {
-      if (mockParticipants[i].eventId === id) mockParticipants.splice(i, 1);
+      if (removedIds.has(mockParticipants[i].eventId)) mockParticipants.splice(i, 1);
+    }
+    for (let i = mockEvents.length - 1; i >= 0; i -= 1) {
+      if (removedIds.has(mockEvents[i].id)) mockEvents.splice(i, 1);
     }
   }
 
@@ -173,6 +195,35 @@ export class MockEventsService implements EventsService {
   isFull(event: Event): boolean {
     return event.attending >= event.capacity;
   }
+
+  #ensureRecurringOccurrences(): void {
+    const roots = mockEvents.filter(
+      (event) => event.seriesId === event.id && event.recurrence && event.published && event.status === "published",
+    );
+    for (const root of roots) {
+      if (!root.recurrence) continue;
+      const existingDates = new Set(
+        mockEvents.filter((event) => event.seriesId === root.id).map((event) => event.date),
+      );
+      for (const date of recurrenceDates(root.date, root.recurrence)) {
+        if (existingDates.has(date)) continue;
+        const now = new Date().toISOString();
+        const occurrence: Event = {
+          ...root,
+          id: `evt_${globalThis.crypto.randomUUID()}`,
+          seriesId: root.id,
+          slug: uniqueSlug(`${root.title}-${date}`),
+          date,
+          attending: 0,
+          featured: false,
+          createdAt: now,
+          updatedAt: now,
+        };
+        mockEvents.push(occurrence);
+        existingDates.add(date);
+      }
+    }
+  }
 }
 
 type EventRow = Record<string, unknown>;
@@ -183,6 +234,55 @@ export function eventsDatabaseConfigured(): boolean {
       (process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
         process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY),
   );
+}
+
+function recurrenceDates(startDate: string, recurrence: EventRecurrence): string[] {
+  if (!recurrence.forever && !recurrence.endDate) return [];
+  const start = new Date(`${startDate}T00:00:00.000Z`);
+  const today = new Date();
+  today.setUTCHours(0, 0, 0, 0);
+  const horizon = new Date(today > start ? today : start);
+  horizon.setUTCDate(horizon.getUTCDate() + 365);
+  const end = recurrence.forever
+    ? horizon
+    : new Date(`${recurrence.endDate}T00:00:00.000Z`);
+  const todayKey = today.toISOString().slice(0, 10);
+  const dates: string[] = [];
+  const daysSinceStart = Math.max(0, Math.floor((today.getTime() - start.getTime()) / 86400000));
+  let firstIndex = 1;
+  if (recurrence.unit === "days") {
+    firstIndex = Math.max(1, Math.ceil(daysSinceStart / recurrence.interval));
+  } else if (recurrence.unit === "weeks") {
+    firstIndex = Math.max(1, Math.ceil(daysSinceStart / (recurrence.interval * 7)));
+  } else {
+    const monthsSinceStart = Math.max(
+      0,
+      (today.getUTCFullYear() - start.getUTCFullYear()) * 12 + today.getUTCMonth() - start.getUTCMonth(),
+    );
+    firstIndex = Math.max(1, Math.ceil(monthsSinceStart / recurrence.interval));
+  }
+
+  for (let index = firstIndex; index <= firstIndex + 2000; index += 1) {
+    const occurrence = new Date(start);
+    const amount = index * recurrence.interval;
+    if (recurrence.unit === "days") {
+      occurrence.setUTCDate(occurrence.getUTCDate() + amount);
+    } else if (recurrence.unit === "weeks") {
+      occurrence.setUTCDate(occurrence.getUTCDate() + amount * 7);
+    } else {
+      const targetMonth = occurrence.getUTCMonth() + amount;
+      const targetYear = occurrence.getUTCFullYear() + Math.floor(targetMonth / 12);
+      const normalizedMonth = targetMonth % 12;
+      const day = occurrence.getUTCDate();
+      const lastDay = new Date(Date.UTC(targetYear, normalizedMonth + 1, 0)).getUTCDate();
+      occurrence.setUTCFullYear(targetYear, normalizedMonth, Math.min(day, lastDay));
+    }
+
+    if (occurrence > end) break;
+    const key = occurrence.toISOString().slice(0, 10);
+    if (key >= todayKey) dates.push(key);
+  }
+  return dates;
 }
 
 function rowText(value: unknown, fallback = ""): string {
@@ -202,8 +302,22 @@ function rowBoolean(value: unknown): boolean {
 }
 
 function mapEvent(row: EventRow): Event {
+  const frequency = row.recurrence_frequency;
+  const unit = row.recurrence_unit;
   return {
     id: rowText(row.id),
+    seriesId: rowNullableText(row.series_id),
+    recurrence:
+      (frequency === "weekly" || frequency === "custom") &&
+      (unit === "days" || unit === "weeks" || unit === "months")
+        ? {
+            frequency,
+            interval: rowNumber(row.recurrence_interval),
+            unit,
+            endDate: rowNullableText(row.recurrence_end_date),
+            forever: rowBoolean(row.recurrence_forever),
+          }
+        : null,
     title: rowText(row.title),
     slug: rowText(row.slug),
     category: rowText(row.category) as Event["category"],
@@ -254,6 +368,8 @@ function throwEventsDatabaseError(error: { message: string; code?: string } | nu
 export class SupabaseEventsService implements EventsService {
   async list(): Promise<Event[]> {
     const supabase = await createSupabaseServerClient();
+    const { error: recurrenceError } = await supabase.rpc("ensure_event_occurrences");
+    throwEventsDatabaseError(recurrenceError);
     const { data, error } = await supabase
       .from("events")
       .select("*")
@@ -307,6 +423,11 @@ export class SupabaseEventsService implements EventsService {
           image_url: input.imageUrl ?? null,
           image_class: input.imageClass ?? "from-[#8a6f52] via-[#a5876a] to-[#6b5138]",
           created_by: createdBy,
+          recurrence_frequency: input.recurrence?.frequency ?? null,
+          recurrence_interval: input.recurrence?.interval ?? null,
+          recurrence_unit: input.recurrence?.unit ?? null,
+          recurrence_end_date: input.recurrence?.endDate ?? null,
+          recurrence_forever: input.recurrence?.forever ?? false,
         })
         .select("*")
         .single();

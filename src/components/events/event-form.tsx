@@ -5,9 +5,23 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
 import { GRADIENT_OPTIONS } from "@/lib/services/event-constants";
-import type { Event, EventCategory, EventInput } from "@/types";
+import type { Event, EventCategory, EventInput, EventRecurrenceUnit } from "@/types";
 
 const CATEGORIES: EventCategory[] = ["Community Run", "Training Session", "Race", "Social", "Community Event", "Special Event"];
+
+function maximumRecurrenceEndDate(startDate: string): string | undefined {
+  const maximum = new Date(`${startDate}T00:00:00.000Z`);
+  if (!Number.isFinite(maximum.getTime())) return undefined;
+  maximum.setUTCFullYear(maximum.getUTCFullYear() + 5);
+  return maximum.toISOString().slice(0, 10);
+}
+
+function minimumRecurrenceEndDate(startDate: string): string | undefined {
+  const minimum = new Date(`${startDate}T00:00:00.000Z`);
+  if (!Number.isFinite(minimum.getTime())) return undefined;
+  minimum.setUTCDate(minimum.getUTCDate() + 1);
+  return minimum.toISOString().slice(0, 10);
+}
 
 interface EventFormProps {
   /** When provided we're editing; otherwise creating. */
@@ -38,6 +52,12 @@ export function EventForm({ event }: EventFormProps) {
   const [published, setPublished] = useState(event?.published ?? false);
   const [imageUrl, setImageUrl] = useState(event?.imageUrl ?? "");
   const [imageClass, setImageClass] = useState(event?.imageClass ?? GRADIENT_OPTIONS[0].value);
+  const [recurring, setRecurring] = useState(false);
+  const [recurrenceFrequency, setRecurrenceFrequency] = useState<"weekly" | "custom">("weekly");
+  const [recurrenceInterval, setRecurrenceInterval] = useState("2");
+  const [recurrenceUnit, setRecurrenceUnit] = useState<EventRecurrenceUnit>("weeks");
+  const [repeatForever, setRepeatForever] = useState(false);
+  const [recurrenceEndDate, setRecurrenceEndDate] = useState("");
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -64,6 +84,15 @@ export function EventForm({ event }: EventFormProps) {
       published,
       imageUrl: imageUrl.trim() || null,
       imageClass,
+      recurrence: recurring
+        ? {
+            frequency: recurrenceFrequency,
+            interval: recurrenceFrequency === "weekly" ? 1 : Number(recurrenceInterval),
+            unit: recurrenceFrequency === "weekly" ? "weeks" : recurrenceUnit,
+            endDate: repeatForever ? null : recurrenceEndDate || null,
+            forever: repeatForever,
+          }
+        : null,
     };
 
     try {
@@ -129,6 +158,107 @@ export function EventForm({ event }: EventFormProps) {
         </Field>
       </div>
 
+      {event?.recurrence ? (
+        <div className="rounded-md border border-accent/30 bg-accent/5 p-4 text-sm leading-6 text-foreground/75">
+          This is one occurrence in a recurring series. Editing or cancelling it affects this date only.
+          {event.seriesId === event.id ? " Deleting this first event removes the whole series." : ""}
+        </div>
+      ) : null}
+
+      {!event ? (
+        <div className="space-y-4 rounded-md border border-foreground/10 bg-surface p-4">
+          <label htmlFor="recurring" className="flex items-center gap-3 text-sm font-medium text-foreground">
+            <input
+              id="recurring"
+              type="checkbox"
+              checked={recurring}
+              onChange={(e) => setRecurring(e.target.checked)}
+              className="h-4 w-4 accent-accent"
+            />
+            Repeat this event
+          </label>
+
+          {recurring ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Schedule" htmlFor="recurrenceFrequency">
+                <Select
+                  id="recurrenceFrequency"
+                  value={recurrenceFrequency}
+                  onChange={(e) => setRecurrenceFrequency(e.target.value as "weekly" | "custom")}
+                >
+                  <option value="weekly">Weekly on the same weekday</option>
+                  <option value="custom">Custom interval</option>
+                </Select>
+                {fieldError("recurrence") && <p className="mt-1.5 text-xs text-danger">{fieldError("recurrence")}</p>}
+              </Field>
+
+              {recurrenceFrequency === "custom" ? (
+                <div className="grid grid-cols-[1fr_1.4fr] gap-3">
+                  <Field label="Every" htmlFor="recurrenceInterval">
+                    <Input
+                      id="recurrenceInterval"
+                      type="number"
+                      min={1}
+                      max={52}
+                      value={recurrenceInterval}
+                      onChange={(e) => setRecurrenceInterval(e.target.value)}
+                      required
+                    />
+                    {fieldError("recurrenceInterval") && <p className="mt-1.5 text-xs text-danger">{fieldError("recurrenceInterval")}</p>}
+                  </Field>
+                  <Field label="Unit" htmlFor="recurrenceUnit">
+                    <Select
+                      id="recurrenceUnit"
+                      value={recurrenceUnit}
+                      onChange={(e) => setRecurrenceUnit(e.target.value as EventRecurrenceUnit)}
+                    >
+                      <option value="days">Days</option>
+                      <option value="weeks">Weeks</option>
+                      <option value="months">Months</option>
+                    </Select>
+                    {fieldError("recurrenceUnit") && <p className="mt-1.5 text-xs text-danger">{fieldError("recurrenceUnit")}</p>}
+                  </Field>
+                </div>
+              ) : (
+                <p className="self-center text-sm text-muted">
+                  Repeats every week on the weekday selected above.
+                </p>
+              )}
+
+              <Field label="Repeats" htmlFor="recurrenceEndMode">
+                <Select
+                  id="recurrenceEndMode"
+                  value={repeatForever ? "forever" : "until"}
+                  onChange={(e) => setRepeatForever(e.target.value === "forever")}
+                >
+                  <option value="until">Until an end date</option>
+                  <option value="forever">Forever</option>
+                </Select>
+              </Field>
+
+              {!repeatForever ? (
+                <Field label="End date" htmlFor="recurrenceEndDate" hint="The selected date is included. Recurrence can run for up to five years.">
+                  <Input
+                    id="recurrenceEndDate"
+                    type="date"
+                    min={date ? minimumRecurrenceEndDate(date) : undefined}
+                    max={date ? maximumRecurrenceEndDate(date) : undefined}
+                    value={recurrenceEndDate}
+                    onChange={(e) => setRecurrenceEndDate(e.target.value)}
+                    required
+                  />
+                  {fieldError("recurrenceEndDate") && <p className="mt-1.5 text-xs text-danger">{fieldError("recurrenceEndDate")}</p>}
+                </Field>
+              ) : (
+                <p className="self-center text-xs leading-5 text-muted">
+                  Future dates are generated as needed, up to 12 months ahead.
+                </p>
+              )}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
       <Field label="Location" htmlFor="location">
         <Input
           id="location"
@@ -179,7 +309,7 @@ export function EventForm({ event }: EventFormProps) {
           />
           {fieldError("capacity") && <p className="mt-1.5 text-xs text-danger">{fieldError("capacity")}</p>}
         </Field>
-        <Field label="Public event image URL" htmlFor="imageUrl" hint="Optional. A publicly accessible image used on the event page and link previews.">
+        <Field label="Public event image URL" htmlFor="imageUrl" hint="Optional. This image is used in shared-link previews; the WAGMI logo is used when left blank.">
           <Input id="imageUrl" name="imageUrl" type="url" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://..." />
         </Field>
         <Field label="Fallback background" htmlFor="imageClass">

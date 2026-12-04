@@ -33,7 +33,10 @@ export function EventActions({ event }: EventActionsProps) {
   }
 
   async function deleteEvent() {
-    if (!window.confirm("Delete this event? This also removes all RSVPs. This can't be undone.")) return;
+    const message = event.seriesId === event.id
+      ? "Delete this event and every occurrence in its recurring series, including all RSVPs? This can't be undone."
+      : "Delete this event? This also removes all RSVPs. This can't be undone.";
+    if (!window.confirm(message)) return;
     setBusy(true);
     setError(null);
     try {

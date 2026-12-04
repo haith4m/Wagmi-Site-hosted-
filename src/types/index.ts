@@ -24,6 +24,16 @@ export type EventCategory =
 
 export type EventStatus = "draft" | "published" | "archived";
 
+export type EventRecurrenceUnit = "days" | "weeks" | "months";
+
+export interface EventRecurrence {
+  frequency: "weekly" | "custom";
+  interval: number;
+  unit: EventRecurrenceUnit;
+  endDate: string | null;
+  forever: boolean;
+}
+
 export type RsvpStatus = "going" | "interested" | "canceled";
 
 export type ContentStatus = "published" | "pending" | "removed";
@@ -54,6 +64,9 @@ export interface Profile {
 
 export interface Event {
   id: string;
+  /** Root event ID shared by all occurrences in a recurring series. */
+  seriesId?: string | null;
+  recurrence?: EventRecurrence | null;
   title: string;
   slug: string;
   category: EventCategory;
@@ -86,6 +99,7 @@ export interface Event {
 }
 
 export interface EventInput {
+  recurrence?: EventRecurrence | null;
   title: string;
   category: EventCategory;
   date: string;

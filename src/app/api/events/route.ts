@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { services } from "@/lib/services";
 import { getRequestUser } from "@/lib/route-auth";
-import type { EventCategory } from "@/types";
+import type { EventCategory, EventRecurrence, EventRecurrenceUnit } from "@/types";
 
 export const runtime = "nodejs";
 
@@ -31,6 +31,81 @@ function validDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function parseRecurrence(
+  value: unknown,
+  startDate: string,
+  errors: Record<string, string>,
+): EventRecurrence | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== "object" || Array.isArray(value)) {
+    errors.recurrence = "Choose valid recurrence settings.";
+    return null;
+  }
+
+  const recurrence = value as Record<string, unknown>;
+  const frequency = recurrence.frequency;
+  const forever = recurrence.forever;
+  const interval = recurrence.interval;
+  const unit = recurrence.unit;
+
+  if (frequency !== "weekly" && frequency !== "custom") {
+    errors.recurrence = "Choose weekly or a custom interval.";
+    return null;
+  }
+  if (typeof forever !== "boolean") {
+    errors.recurrence = "Choose an end date or repeat forever.";
+    return null;
+  }
+
+  let normalizedInterval: number;
+  let normalizedUnit: EventRecurrenceUnit;
+  if (frequency === "weekly") {
+    if (interval !== 1 || unit !== "weeks") {
+      errors.recurrence = "Weekly events repeat every week.";
+    }
+    normalizedInterval = 1;
+    normalizedUnit = "weeks";
+  } else {
+    const units: EventRecurrenceUnit[] = ["days", "weeks", "months"];
+    if (typeof interval !== "number" || !Number.isInteger(interval) || interval < 1 || interval > 52) {
+      errors.recurrenceInterval = "Choose an interval from 1 to 52.";
+    }
+    if (!units.includes(unit as EventRecurrenceUnit)) {
+      errors.recurrenceUnit = "Choose days, weeks, or months.";
+    }
+    normalizedInterval = typeof interval === "number" ? interval : 1;
+    normalizedUnit = units.includes(unit as EventRecurrenceUnit)
+      ? (unit as EventRecurrenceUnit)
+      : "weeks";
+  }
+
+  let endDate: string | null = null;
+  if (!forever) {
+    if (typeof recurrence.endDate !== "string" || !validDate(recurrence.endDate)) {
+      errors.recurrenceEndDate = "Choose a valid end date.";
+    } else if (validDate(startDate) && recurrence.endDate <= startDate) {
+      errors.recurrenceEndDate = "The end date must be after the first event.";
+    } else {
+      endDate = recurrence.endDate;
+      if (validDate(startDate)) {
+        const maximum = new Date(`${startDate}T00:00:00.000Z`);
+        maximum.setUTCFullYear(maximum.getUTCFullYear() + 5);
+        if (endDate > maximum.toISOString().slice(0, 10)) {
+          errors.recurrenceEndDate = "Choose an end date within five years.";
+        }
+      }
+    }
+  }
+
+  return {
+    frequency,
+    interval: normalizedInterval,
+    unit: normalizedUnit,
+    endDate,
+    forever,
+  };
 }
 
 function optionalHttpUrl(body: Record<string, unknown>, key: string, errors: Record<string, string>): string | null {
@@ -73,6 +148,7 @@ function parseEventInput(body: Record<string, unknown>) {
   const mapsUrl = optionalHttpUrl(body, "mapsUrl", errors);
   const registrationUrl = optionalHttpUrl(body, "registrationUrl", errors);
   const imageUrl = optionalHttpUrl(body, "imageUrl", errors);
+  const recurrence = parseRecurrence(body.recurrence, date, errors);
   for (const key of ["featured", "published", "cancelled"]) {
     if (body[key] !== undefined && typeof body[key] !== "boolean") {
       errors[key] = "Choose a valid option.";
@@ -100,6 +176,7 @@ function parseEventInput(body: Record<string, unknown>) {
       registrationUrl,
       registrationLabel: typeof body.registrationLabel === "string" ? body.registrationLabel : null,
       cancelled: body.cancelled === true,
+      recurrence,
     },
   };
 }

@@ -59,9 +59,16 @@ export default async function HomePage() {
       tag: album?.eventCategory ?? album?.raceProgramme ?? String(album?.year ?? ""),
     };
   });
+  const seenSeries = new Set<string>();
   const upcomingEvents = allEvents
     .filter((event) => event.published && event.status === "published" && !event.cancelled && event.date >= today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
+    .filter((event) => {
+      if (!event.seriesId) return true;
+      if (seenSeries.has(event.seriesId)) return false;
+      seenSeries.add(event.seriesId);
+      return true;
+    })
     .slice(0, 4);
   const featuredProgrammes = allProgrammes
     .filter((programme) => programme.featured)

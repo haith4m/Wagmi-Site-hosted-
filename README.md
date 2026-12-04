@@ -36,9 +36,11 @@ Manage albums at `/admin?tab=gallery`. Save an album draft before uploading imag
 
 ## Event publishing and sharing
 
+Apply `supabase/migrations/20261204221200_protect_profile_roles.sql` after the profile schema to prevent authenticated members from changing profile roles. Assign trusted roles through the Supabase SQL editor or another trusted server-side process, never from a client-editable profile field.
+
 Apply `supabase/migrations/20261204223000_persistent_events.sql` after the profile schema. It adds persistent event and RSVP tables, role-based row security, atomic capacity checks, and safe public read access. Event admins create events from `/events/new` or the admin Events tab. Published upcoming events appear on the homepage and event index; drafts remain private. Each event has a stable `/events/<slug>` URL, canonical metadata, social preview title/description/image, and a share button. Add a public event image URL in the event form to use it on the page and in link previews.
 
-Apply `supabase/migrations/20261204221200_protect_profile_roles.sql` to prevent authenticated members from changing profile roles. Assign trusted roles through the Supabase SQL editor or another trusted server-side process, never from a client-editable profile field. Accounts with `super_admin`, `event_manager`, or `content_moderator` roles see the Admin dashboard link on `/dashboard`.
+Apply `supabase/migrations/20261204232200_recurring_events.sql` after the persistent events migration. Event admins can create one-off events or recurring series, weekly or at a custom day/week/month interval, ending on a date or continuing forever. Each occurrence has its own event page and RSVP list. Forever series generate occurrences up to 12 months ahead as event listings are requested; finite series can run for up to five years. Accounts with `super_admin`, `event_manager`, or `content_moderator` roles see the Admin dashboard link on `/dashboard`.
 
 ## Account recovery and email sign-in
 

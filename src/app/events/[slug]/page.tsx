@@ -12,6 +12,19 @@ export const dynamic = "force-dynamic";
 
 type EventPageProps = { params: Promise<{ slug: string }> };
 
+const SITE_BASE_URL = new URL("https://wagmiclub.co.uk");
+
+function getSocialImageUrl(imageUrl: string | null): string {
+  const fallback = new URL("/wagmi-logo.png", SITE_BASE_URL).toString();
+  if (!imageUrl) return fallback;
+  try {
+    const url = new URL(imageUrl, SITE_BASE_URL);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export async function generateMetadata({ params }: EventPageProps): Promise<Metadata> {
   const { slug } = await params;
   const event = await services.events.getBySlug(slug);
@@ -22,7 +35,7 @@ export async function generateMetadata({ params }: EventPageProps): Promise<Meta
   const description = `${formatEventDate(event.date)} at ${formatTime(event.time)} in ${event.location}. ${event.description}`
     .replace(/\s+/g, " ")
     .slice(0, 160);
-  const image = event.imageUrl || "/wagmi-logo.png";
+  const image = getSocialImageUrl(event.imageUrl ?? null);
   const title = `${event.title} | WAGMI Club`;
 
   return {
@@ -118,6 +131,23 @@ export default async function EventDetailPage({
                 <p className="font-kicker text-[11px] uppercase tracking-[0.18em] text-foreground/45">Category</p>
                 <p className="mt-2 font-display text-xl text-foreground">{event.category}</p>
               </div>
+              {event.recurrence ? (
+                <div className="border-t border-foreground/10 py-4">
+                  <p className="font-kicker text-[11px] uppercase tracking-[0.18em] text-foreground/45">Repeat schedule</p>
+                  <p className="mt-2 font-display text-xl text-foreground">
+                    {event.recurrence.frequency === "weekly"
+                      ? "Weekly"
+                      : `Every ${event.recurrence.interval} ${event.recurrence.unit.replace(/s$/, "")}${event.recurrence.interval === 1 ? "" : "s"}`}
+                  </p>
+                  <p className="text-sm text-foreground/60">
+                    {event.recurrence.forever
+                      ? "No end date"
+                      : event.recurrence.endDate
+                        ? `Through ${formatEventDate(event.recurrence.endDate)}`
+                        : "End date not set"}
+                  </p>
+                </div>
+              ) : null}
             </div>
 
             <div className="mt-8">
