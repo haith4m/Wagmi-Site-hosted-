@@ -43,6 +43,7 @@ export default async function DashboardPage() {
   const nextMyEvent = myUpcoming[0] ?? nextClubEvent;
   const streak = profile?.streak ?? 0;
   const joinedYear = profile ? new Date(profile.joinedAt).getFullYear() : null;
+  const canAccessAdmin = ["super_admin", "event_manager", "content_moderator"].includes(user.role);
 
   return (
     <main className="bg-background text-foreground">
@@ -54,6 +55,13 @@ export default async function DashboardPage() {
         <p className="mt-4 max-w-2xl text-lg text-foreground/60">
           Your running momentum in one place — next sessions, milestones, and what the crew is up to.
         </p>
+        {canAccessAdmin && (
+          <div className="mt-6">
+            <LinkButton href="/admin" variant="secondary">
+              Admin dashboard
+            </LinkButton>
+          </div>
+        )}
       </section>
 
       {/* Stat cards */}

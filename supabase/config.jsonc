@@ -267,7 +267,7 @@
       // Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
       "max_frequency": "1s",
       // Number of characters used in the email OTP.
-      "otp_length": 6,
+      "otp_length": 8,
       // Number of seconds before the email OTP expires (defaults to 1 hour).
       "otp_expiry": 3600,
 
@@ -282,22 +282,58 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
-
-      // Uncomment to customize notification email template
-      // "notification": {
-      //   "password_changed": {
-      //     "enabled": true,
-      //     "subject": "Your password has been changed",
-      //     "content_path": "./supabase/templates/password_changed_notification.html"
-      //   }
-      // },
+      "template": {
+        "invite": {
+          "subject": "Invitation to WAGMI Club",
+          "content_path": "./supabase/templates/invite.html"
+        },
+        "confirmation": {
+          "subject": "Confirm your WAGMI Club email",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Reset your WAGMI Club password",
+          "content_path": "./supabase/templates/recovery.html"
+        },
+        "magic_link": {
+          "subject": "Your WAGMI Club sign-in code",
+          "content_path": "./supabase/templates/magic_link.html"
+        },
+        "email_change": {
+          "subject": "Confirm your WAGMI Club email change",
+          "content_path": "./supabase/templates/email_change.html"
+        }
+      },
+      "notification": {
+        "password_changed": {
+          "subject": "Your WAGMI Club password was changed",
+          "content_path": "./supabase/templates/password_changed_notification.html"
+        },
+        "email_changed": {
+          "subject": "Your WAGMI Club email address was changed",
+          "content_path": "./supabase/templates/email_changed_notification.html"
+        },
+        "phone_changed": {
+          "subject": "Your WAGMI Club phone number was changed",
+          "content_path": "./supabase/templates/phone_changed_notification.html"
+        },
+        "mfa_factor_enrolled": {
+          "subject": "A verification method was added to WAGMI Club",
+          "content_path": "./supabase/templates/mfa_factor_enrolled_notification.html"
+        },
+        "mfa_factor_unenrolled": {
+          "subject": "A verification method was removed from WAGMI Club",
+          "content_path": "./supabase/templates/mfa_factor_unenrolled_notification.html"
+        },
+        "identity_linked": {
+          "subject": "A sign-in method was linked to WAGMI Club",
+          "content_path": "./supabase/templates/identity_linked_notification.html"
+        },
+        "identity_unlinked": {
+          "subject": "A sign-in method was removed from WAGMI Club",
+          "content_path": "./supabase/templates/identity_unlinked_notification.html"
+        }
+      }
     },
 
     "sms": {

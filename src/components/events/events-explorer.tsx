@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { Event } from "@/types";
-import { CATEGORY_LABELS } from "@/lib/services";
+import { CATEGORY_LABELS } from "@/lib/services/event-constants";
 import { formatEventDate, formatTime } from "@/lib/format";
 
 type ViewMode = "calendar" | "list";

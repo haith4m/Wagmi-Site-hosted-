@@ -1,19 +1,56 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { LinkButton } from "@/components/ui/button";
 import { Badge } from "@/components/ui/form";
 import { RsvpPanel } from "@/components/events/rsvp-panel";
+import { ShareEventButton } from "@/components/events/share-event-button";
 import { services } from "@/lib/services";
 import { getCurrentUser } from "@/lib/session";
 import { formatEventDate, formatTime, initials, daysUntil, isUpcoming } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
+type EventPageProps = { params: Promise<{ slug: string }> };
+
+export async function generateMetadata({ params }: EventPageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const event = await services.events.getBySlug(slug);
+  if (!event) {
+    return { title: "Event not found", robots: { index: false, follow: false } };
+  }
+
+  const description = `${formatEventDate(event.date)} at ${formatTime(event.time)} in ${event.location}. ${event.description}`
+    .replace(/\s+/g, " ")
+    .slice(0, 160);
+  const image = event.imageUrl || "/wagmi-logo.png";
+  const title = `${event.title} | WAGMI Club`;
+
+  return {
+    title: event.title,
+    description,
+    alternates: { canonical: `/events/${event.slug}` },
+    robots: event.published ? { index: true, follow: true } : { index: false, follow: false },
+    openGraph: {
+      title,
+      description,
+      url: `/events/${event.slug}`,
+      siteName: "WAGMI Club",
+      locale: "en_GB",
+      type: "website",
+      images: [{ url: image, alt: `${event.title} — WAGMI Club` }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: [image],
+    },
+  };
+}
+
 export default async function EventDetailPage({
   params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+}: EventPageProps) {
   const { slug } = await params;
   const event = await services.events.getBySlug(slug);
   if (!event) notFound();
@@ -23,8 +60,10 @@ export default async function EventDetailPage({
   // Keep drafts inaccessible to the public.
   if ((!event.published || event.status !== "published") && !isAdmin) notFound();
 
-  const participants = await services.events.listParticipants(event.id);
-  const myRsvp = user ? participants.find((p) => p.userId === user.id) : null;
+  const [participants, myRsvp] = await Promise.all([
+    isAdmin ? services.events.listParticipants(event.id) : Promise.resolve([]),
+    user ? services.events.getRsvp(event.id, user.id) : Promise.resolve(null),
+  ]);
   const isFull = event.attending >= event.capacity;
   const d = daysUntil(event.date);
   const upcoming = isUpcoming(event);
@@ -48,7 +87,10 @@ export default async function EventDetailPage({
         <div className="grid gap-10 lg:grid-cols-[1.05fr_0.95fr]">
           <div>
             <p className="text-xs uppercase tracking-[0.22em] text-accent">Event details</p>
-            <h1 className="mt-4 text-3xl font-display tracking-tight text-foreground sm:text-5xl">{event.title}</h1>
+            <div className="mt-4 flex flex-wrap items-end justify-between gap-5">
+              <h1 className="text-3xl font-display tracking-tight text-foreground sm:text-5xl">{event.title}</h1>
+              <ShareEventButton title={event.title} text={`${formatEventDate(event.date)} · ${event.location}`} />
+            </div>
             {upcoming && (
               <p className="mt-3 text-sm text-accent">
                 {d === 0 ? "Happening today" : d === 1 ? "Happening tomorrow" : `In ${d} days`}
@@ -89,11 +131,15 @@ export default async function EventDetailPage({
 
             <div className="mt-10">
               <h2 className="text-lg font-display uppercase tracking-[0.18em] text-foreground/60">
-                Who&apos;s in ({participants.length})
+                Who&apos;s in ({event.attending})
               </h2>
               <ul className="mt-4 flex flex-wrap gap-2">
-                {participants.length === 0 ? (
+                {event.attending === 0 ? (
                   <li className="text-sm text-foreground/35">No RSVPs yet — be the first.</li>
+                ) : !isAdmin ? (
+                  <li className="text-sm text-foreground/60">
+                    {event.attending} {event.attending === 1 ? "person is" : "people are"} on the list.
+                  </li>
                 ) : (
                   participants.slice(0, 12).map((p) => (
                     <li key={p.id} className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-accent/20 text-xs font-display text-accent" title={p.displayName}>

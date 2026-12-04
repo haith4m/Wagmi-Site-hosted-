@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Badge } from "@/components/ui/form";
 import { formatEventDate, formatTime } from "@/lib/format";
-import { CATEGORY_LABELS } from "@/lib/services";
+import { CATEGORY_LABELS } from "@/lib/services/event-constants";
 import type { Event } from "@/types";
 
 export function EventCard({ event, compact = false }: { event: Event; compact?: boolean }) {

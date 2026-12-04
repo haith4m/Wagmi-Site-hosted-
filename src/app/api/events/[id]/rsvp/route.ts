@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 
 type Context = { params: Promise<{ id: string }> };
 
-const STATUSES: RsvpStatus[] = ["going", "interested", "canceled"];
+const STATUSES: RsvpStatus[] = ["going", "interested"];
 
 export async function POST(request: Request, { params }: Context) {
   const { id } = await params;
@@ -15,17 +15,21 @@ export async function POST(request: Request, { params }: Context) {
   if (!user) return NextResponse.json({ error: "Sign in to RSVP." }, { status: 401 });
 
   try {
-    const body = (await request.json()) as { status?: RsvpStatus; plusGuests?: number };
+    const body = (await request.json()) as { status?: RsvpStatus; plusGuests?: unknown };
     const status = body.status ?? "going";
     if (!STATUSES.includes(status)) {
       return NextResponse.json({ error: "Invalid RSVP status." }, { status: 422 });
+    }
+    const plusGuests = Number(body.plusGuests ?? 0);
+    if (!Number.isInteger(plusGuests) || plusGuests < 0 || plusGuests > 4) {
+      return NextResponse.json({ error: "Guest count must be between zero and four." }, { status: 422 });
     }
 
     const { event, participant } = await services.events.rsvp(id, {
       userId: user.id,
       displayName: user.displayName,
       status,
-      plusGuests: body.plusGuests ?? 0,
+      plusGuests,
     });
     return NextResponse.json({ event, participant }, { status: 201 });
   } catch (error) {

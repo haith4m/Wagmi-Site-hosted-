@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Select, Textarea } from "@/components/ui/form";
-import { GRADIENT_OPTIONS } from "@/lib/services";
+import { GRADIENT_OPTIONS } from "@/lib/services/event-constants";
 import type { Event, EventCategory, EventInput } from "@/types";
 
 const CATEGORIES: EventCategory[] = ["Community Run", "Training Session", "Race", "Social", "Community Event", "Special Event"];
@@ -36,6 +36,7 @@ export function EventForm({ event }: EventFormProps) {
   const [capacity, setCapacity] = useState(event ? String(event.capacity) : "40");
   const [featured, setFeatured] = useState(event?.featured ?? false);
   const [published, setPublished] = useState(event?.published ?? false);
+  const [imageUrl, setImageUrl] = useState(event?.imageUrl ?? "");
   const [imageClass, setImageClass] = useState(event?.imageClass ?? GRADIENT_OPTIONS[0].value);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -61,6 +62,7 @@ export function EventForm({ event }: EventFormProps) {
       capacity: Number(capacity),
       featured,
       published,
+      imageUrl: imageUrl.trim() || null,
       imageClass,
     };
 
@@ -113,7 +115,7 @@ export function EventForm({ event }: EventFormProps) {
         {fieldError("title") && <p className="mt-1.5 text-xs text-danger">{fieldError("title")}</p>}
       </Field>
 
-      <div className="grid gap-5 sm:grid-cols-3">
+      <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
         <Field label="Date" htmlFor="date">
           <Input id="date" name="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
           {fieldError("date") && <p className="mt-1.5 text-xs text-danger">{fieldError("date")}</p>}
@@ -177,7 +179,10 @@ export function EventForm({ event }: EventFormProps) {
           />
           {fieldError("capacity") && <p className="mt-1.5 text-xs text-danger">{fieldError("capacity")}</p>}
         </Field>
-        <Field label="Header image" htmlFor="imageClass">
+        <Field label="Public event image URL" htmlFor="imageUrl" hint="Optional. A publicly accessible image used on the event page and link previews.">
+          <Input id="imageUrl" name="imageUrl" type="url" value={imageUrl} onChange={(e) => setImageUrl(e.target.value)} placeholder="https://..." />
+        </Field>
+        <Field label="Fallback background" htmlFor="imageClass">
           <Select id="imageClass" name="imageClass" value={imageClass} onChange={(e) => setImageClass(e.target.value)}>
             {GRADIENT_OPTIONS.map((g) => (
               <option key={g.value} value={g.value}>
@@ -185,7 +190,7 @@ export function EventForm({ event }: EventFormProps) {
               </option>
             ))}
           </Select>
-          <p className="mt-1.5 text-xs text-muted/80">Supabase Storage replaces this later.</p>
+          <p className="mt-1.5 text-xs text-muted/80">Shown when no event image is provided.</p>
         </Field>
       </div>
 

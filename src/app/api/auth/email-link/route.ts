@@ -3,7 +3,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
-const genericMessage = "If the email belongs to a WAGMI account, a sign-in email will arrive shortly.";
+const genericMessage = "If the email belongs to a WAGMI account, a sign-in code and link will arrive shortly.";
 
 export async function POST(request: Request) {
   try {

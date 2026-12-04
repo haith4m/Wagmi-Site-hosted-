@@ -46,7 +46,10 @@ export function RsvpPanel({ event, hasRsvp, isFull }: RsvpPanelProps) {
     setError(null);
     try {
       const res = await fetch(`/api/events/${event.id}/rsvp`, { method: "DELETE" });
-      if (!res.ok) setError("Could not cancel your RSVP.");
+      if (!res.ok) {
+        setError("Could not cancel your RSVP.");
+        return;
+      }
       setDone(false);
       router.refresh();
     } catch {

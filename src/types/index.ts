@@ -2,8 +2,8 @@
  * WAGMI Club — domain models.
  *
  * These types mirror the Supabase schema we intend to ship with.
- * Until Supabase credentials are wired up, the app runs against a mock
- * service layer (`src/lib/services`) backed by demo data — see `.env.example`.
+ * Services use Supabase for configured, database-backed features and retain
+ * mock implementations for local development without project credentials.
  */
 
 export type AdminRole = "super_admin" | "event_manager" | "content_moderator" | "member";

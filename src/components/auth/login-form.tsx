@@ -51,6 +51,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
     setBusy(true);
     setError(null);
     setNotice(null);
+    setCode("");
     try {
       const res = await fetch("/api/auth/email-link", {
         method: "POST",
@@ -176,31 +177,46 @@ export function LoginForm({ initialError }: { initialError?: string }) {
               required
               autoComplete="email"
               value={email}
+              disabled={codeSent}
               onChange={(event) => setEmail(event.target.value)}
             />
           </Field>
           {codeSent ? (
-            <Field label="Email code" htmlFor="email-code" hint="Use the code from the sign-in email. You can also sign in by opening its link.">
-              <Input
-                id="email-code"
-                name="code"
-                type="text"
-                inputMode="numeric"
-                autoComplete="one-time-code"
-                placeholder="Enter your code"
-                maxLength={10}
-                required
-                value={code}
-                onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
-              />
-            </Field>
+            <>
+              <button
+                type="button"
+                className="text-sm font-semibold text-accent transition hover:text-accent/85"
+                onClick={() => {
+                  setCodeSent(false);
+                  setCode("");
+                  setError(null);
+                  setNotice(null);
+                }}
+              >
+                Use a different email
+              </button>
+              <Field label="Email code" htmlFor="email-code" hint="Enter the 8-digit code from your email to verify and sign in. You can also use the secure link in the email.">
+                <Input
+                  id="email-code"
+                  name="code"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  placeholder="Enter your code"
+                  maxLength={8}
+                  required
+                  value={code}
+                  onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
+                />
+              </Field>
+            </>
           ) : (
             <p className="text-sm leading-6 text-foreground/55">
-              We’ll email a secure sign-in link. If your email includes a code, you can enter it here too.
+              We’ll email an 8-digit sign-in code and a secure link. Enter the code here to verify and sign in, or use the link in your email.
             </p>
           )}
           <Button type="submit" className="w-full" disabled={busy}>
-            {busy ? (codeSent ? "Checking code…" : "Sending email…") : codeSent ? "Verify code" : "Email me a sign-in link"}
+            {busy ? (codeSent ? "Checking code…" : "Sending email…") : codeSent ? "Verify code" : "Send me a sign-in code"}
           </Button>
           {codeSent ? (
             <Button type="button" variant="secondary" className="w-full" disabled={busy} onClick={sendEmailLink}>

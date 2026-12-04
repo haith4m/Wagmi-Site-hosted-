@@ -17,6 +17,24 @@ create policy "Profiles are visible to authenticated users"
 create policy "Users can update their own profile"
   on public.profiles for update to authenticated using (auth.uid() = id) with check (auth.uid() = id);
 
+create or replace function public.prevent_profile_role_escalation()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.role is distinct from old.role and auth.uid() is not null then
+    raise exception 'Profile roles cannot be changed by an authenticated user'
+      using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+create trigger protect_profile_role
+  before update of role on public.profiles
+  for each row execute function public.prevent_profile_role_escalation();
+
 create function public.handle_new_user()
 returns trigger
 language plpgsql

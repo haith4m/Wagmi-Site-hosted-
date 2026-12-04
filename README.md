@@ -32,13 +32,19 @@ Runner stories remain drafts until an editor records permission and a publicatio
 
 Apply `supabase/migrations/20261204152700_community_gallery.sql` after the profile and editorial migrations. It creates album, photograph, and private permission-record tables with editor-only write policies, plus the private `community-gallery` Storage bucket. Gallery uploads keep original files and create WebP thumbnail/display derivatives; public pages use same-origin image and download routes that only serve photographs in published albums. Individual originals and published album ZIP files are downloadable without an account.
 
-Manage albums at `/admin?tab=gallery`. Save an album draft before uploading images, choose its cover, record permission, then publish. Event selection uses the existing event service and copies its title/date/category into the album record; standalone activities can be created without an event. The current event service is in-memory, so this association is not a foreign key to a persistent events table.
+Manage albums at `/admin?tab=gallery`. Save an album draft before uploading images, choose its cover, record permission, then publish. Event selection uses the persistent events table and copies its title/date/category into the album record; standalone activities can be created without an event.
+
+## Event publishing and sharing
+
+Apply `supabase/migrations/20261204223000_persistent_events.sql` after the profile schema. It adds persistent event and RSVP tables, role-based row security, atomic capacity checks, and safe public read access. Event admins create events from `/events/new` or the admin Events tab. Published upcoming events appear on the homepage and event index; drafts remain private. Each event has a stable `/events/<slug>` URL, canonical metadata, social preview title/description/image, and a share button. Add a public event image URL in the event form to use it on the page and in link previews.
+
+Apply `supabase/migrations/20261204221200_protect_profile_roles.sql` to prevent authenticated members from changing profile roles. Assign trusted roles through the Supabase SQL editor or another trusted server-side process, never from a client-editable profile field. Accounts with `super_admin`, `event_manager`, or `content_moderator` roles see the Admin dashboard link on `/dashboard`.
 
 ## Account recovery and email sign-in
 
 The login page supports password sign-in, email-link/code sign-in, and password recovery. In Supabase Authentication URL Configuration, set the production Site URL and allow the callback route for each environment, such as `http://localhost:3000/auth/callback`, `http://127.0.0.1:3100/auth/callback`, and `https://your-site.example/auth/callback`. The app uses the current request origin, so add the actual local and deployed origins you use.
 
-The Supabase Magic Link email template must include `{{ .ConfirmationURL }}` for link sign-in. To let members enter a one-time code instead, include `{{ .Token }}` in that email too. The Password Recovery template must link through `{{ .ConfirmationURL }}` so the app can establish a reset session before accepting a new password. Email delivery also requires a working Supabase email provider/SMTP configuration.
+WAGMI-branded templates for authentication and security emails are in `supabase/templates` and the CLI-supported templates are configured in `supabase/config.jsonc`. The production project uses custom SMTP. Apply the sign-in template in Supabase under **Authentication → Emails → Templates → Magic Link**: it includes both `{{ .Token }}` and `{{ .ConfirmationURL }}` so people can enter the emailed code on `/login` or use the secure link. The app verifies entered codes through Supabase Auth; codes are single-use and expire according to the Auth configuration. The Password Recovery template uses `{{ .ConfirmationURL }}` so the app can establish a reset session before accepting a new password. Use a verified WAGMI sender address and set the sender display name to WAGMI Club; keep SMTP credentials out of source control.
 
 ## Learn More
 

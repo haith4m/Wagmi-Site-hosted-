@@ -8,8 +8,8 @@ export async function POST(request: Request) {
     const body = (await request.json()) as { email?: string; code?: string };
     const email = body.email?.trim().toLowerCase() ?? "";
     const token = body.code?.trim() ?? "";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{4,10}$/.test(token)) {
-      return NextResponse.json({ error: "Enter a valid email address and the code from your email." }, { status: 400 });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^\d{8}$/.test(token)) {
+      return NextResponse.json({ error: "Enter a valid email address and the 8-digit code from your email." }, { status: 400 });
     }
 
     const supabase = await createSupabaseServerClient();

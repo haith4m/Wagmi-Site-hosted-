@@ -37,11 +37,26 @@ const kicker = localFont({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://wagmiclub.co.uk"),
   title: {
     default: "WAGMI Club — Run Together",
     template: "%s · WAGMI Club",
   },
-  description: "WAGMI Club — premium London running club. Running. Community. Progress.",
+  description: "A London running community built around movement, connection and self-improvement. All paces. All backgrounds.",
+  openGraph: {
+    type: "website",
+    siteName: "WAGMI Club",
+    locale: "en_GB",
+    title: "WAGMI Club — Run Together",
+    description: "A London running community built around movement, connection and self-improvement.",
+    images: [{ url: "/wagmi-logo.png", alt: "WAGMI Club" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "WAGMI Club — Run Together",
+    description: "A London running community built around movement, connection and self-improvement.",
+    images: ["/wagmi-logo.png"],
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

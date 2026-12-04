@@ -1,7 +1,26 @@
+import type { Metadata } from "next";
 import { EventsExplorer } from "@/components/events/events-explorer";
 import { services } from "@/lib/services";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Events",
+  description: "Find WAGMI Club runs, races, training sessions and community events in London.",
+  alternates: { canonical: "/events" },
+  openGraph: {
+    title: "WAGMI Club Events",
+    description: "Runs, races, training sessions and time together. All paces and experience levels are welcome.",
+    url: "/events",
+    images: [{ url: "/wagmi-logo.png", alt: "WAGMI Club events" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "WAGMI Club Events",
+    description: "Runs, races, training sessions and time together.",
+    images: ["/wagmi-logo.png"],
+  },
+};
 
 export default async function EventsPage() {
   const events = (await services.events.list())
