@@ -6,9 +6,18 @@ import { getCurrentUser } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
-export default async function LoginPage() {
-  const user = await getCurrentUser();
+type Props = {
+  searchParams: Promise<{ auth?: string | string[] }>;
+};
+
+export default async function LoginPage({ searchParams }: Props) {
+  const [user, query] = await Promise.all([getCurrentUser(), searchParams]);
   if (user) redirect("/dashboard");
+  const authStatus = Array.isArray(query.auth) ? query.auth[0] : query.auth;
+  const initialError =
+    authStatus === "link-error"
+      ? "That email link is invalid or expired. Request a new sign-in email or reset your password."
+      : undefined;
 
   return (
     <main className="bg-background text-foreground">
@@ -35,7 +44,7 @@ export default async function LoginPage() {
             Your sessions, RSVPs, and streak are waiting.
           </p>
           <div className="rule-t mt-8 pt-8">
-            <LoginForm />
+            <LoginForm initialError={initialError} />
           </div>
           <p className="mt-6 text-sm text-foreground/45">
             New here?{" "}

@@ -34,6 +34,12 @@ Apply `supabase/migrations/20261204152700_community_gallery.sql` after the profi
 
 Manage albums at `/admin?tab=gallery`. Save an album draft before uploading images, choose its cover, record permission, then publish. Event selection uses the existing event service and copies its title/date/category into the album record; standalone activities can be created without an event. The current event service is in-memory, so this association is not a foreign key to a persistent events table.
 
+## Account recovery and email sign-in
+
+The login page supports password sign-in, email-link/code sign-in, and password recovery. In Supabase Authentication URL Configuration, set the production Site URL and allow the callback route for each environment, such as `http://localhost:3000/auth/callback`, `http://127.0.0.1:3100/auth/callback`, and `https://your-site.example/auth/callback`. The app uses the current request origin, so add the actual local and deployed origins you use.
+
+The Supabase Magic Link email template must include `{{ .ConfirmationURL }}` for link sign-in. To let members enter a one-time code instead, include `{{ .Token }}` in that email too. The Password Recovery template must link through `{{ .ConfirmationURL }}` so the app can establish a reset session before accepting a new password. Email delivery also requires a working Supabase email provider/SMTP configuration.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

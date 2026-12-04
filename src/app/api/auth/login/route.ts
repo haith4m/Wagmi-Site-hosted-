@@ -13,10 +13,17 @@ export async function POST(request: Request) {
 
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) return NextResponse.json({ error: "Invalid email or password." }, { status: 401 });
+    if (error) {
+      const message =
+        error.code === "email_not_confirmed"
+          ? "Confirm your email before signing in, or use an email sign-in link."
+          : "Invalid email or password.";
+      return NextResponse.json({ error: message }, { status: 401 });
+    }
 
     return NextResponse.json({ user: await getSupabaseUser() });
   } catch {
+    console.error("Password sign-in failed unexpectedly.");
     return NextResponse.json({ error: "Something went wrong." }, { status: 500 });
   }
 }
