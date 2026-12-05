@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { safeReturnPath } from "@/lib/safe-return-path";
 
 export const runtime = "nodejs";
 
@@ -7,14 +8,14 @@ const genericMessage = "If the email belongs to a WAGMI account, a sign-in code 
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { email?: string };
+    const body = (await request.json()) as { email?: string; next?: string };
     const email = body.email?.trim().toLowerCase() ?? "";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
     }
 
     const redirectTo = new URL("/auth/callback", request.url);
-    redirectTo.searchParams.set("next", "/dashboard");
+    redirectTo.searchParams.set("next", safeReturnPath(body.next));
     const supabase = await createSupabaseServerClient();
     const { error } = await supabase.auth.signInWithOtp({
       email,

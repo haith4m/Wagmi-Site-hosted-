@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
+import Link from "next/link";
+import Image from "next/image";
 import { LinkButton } from "@/components/ui/button";
-import { Badge } from "@/components/ui/form";
 import {
   StatCard,
   NextSessionCard,
@@ -10,6 +11,11 @@ import {
 import { services } from "@/lib/services";
 import { getCurrentUser } from "@/lib/session";
 import { daysUntil, isUpcoming } from "@/lib/format";
+import { editorialService } from "@/lib/services/editorial";
+import {
+  SupabaseMembershipService,
+  type ApplicationStatus,
+} from "@/lib/services/membership";
 
 export const dynamic = "force-dynamic";
 
@@ -17,11 +23,18 @@ export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
 
-  const [profile, allEvents, participants, community] = await Promise.all([
-    services.profiles.getByUserId(user.id),
+  const profile = await services.profiles.getByUserId(user.id);
+  if (profile && !profile.onboardingCompletedAt) redirect("/onboarding");
+
+  const membershipService = new SupabaseMembershipService();
+  const [allEvents, participants, community, programmes, applications, enrolments, applicationSettings] = await Promise.all([
     services.events.list(),
     services.events.listRsvpsForUser(user.id),
     services.community.list({ limit: 3 }),
+    editorialService.listProgrammes(),
+    membershipService.getMemberApplications(user.id),
+    membershipService.getMemberEnrolments(user.id),
+    membershipService.listApplicationSettings(),
   ]);
 
   const published = allEvents.filter((e) => e.published);
@@ -41,16 +54,26 @@ export default async function DashboardPage() {
     .filter((e) => isUpcoming(e))
     .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
   const nextMyEvent = myUpcoming[0] ?? nextClubEvent;
-  const streak = profile?.streak ?? 0;
   const joinedYear = profile ? new Date(profile.joinedAt).getFullYear() : null;
   const canAccessAdmin = ["super_admin", "event_manager", "content_moderator"].includes(user.role);
+  const applicationByProgramme = new Map(applications.map((application) => [application.programmeId, application]));
+  const settingByProgramme = new Map(applicationSettings.map((setting) => [setting.programmeId, setting]));
+  const activeProgrammes = new Set(enrolments.filter((enrolment) => enrolment.status === "active").map((enrolment) => enrolment.programmeId));
+  const applicationStatusLabels: Record<ApplicationStatus, string> = {
+    draft: "Draft",
+    submitted: "Submitted",
+    under_review: "Under review",
+    approved: "Approved",
+    rejected: "Not approved",
+    withdrawn: "Withdrawn",
+  };
 
   return (
     <main className="bg-background text-foreground">
       <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
         <p className="text-xs uppercase tracking-[0.22em] text-accent">Dashboard</p>
         <h1 className="mt-3 text-4xl font-display tracking-tight text-foreground sm:text-5xl">
-          Good to see you, {user.displayName.split(" ")[0]}.
+          Good to see you, {profile?.firstName || user.displayName.split(" ")[0]}.
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-foreground/60">
           Your running momentum in one place — next sessions, milestones, and what the crew is up to.
@@ -67,7 +90,11 @@ export default async function DashboardPage() {
       {/* Stat cards */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Day streak" value={String(streak)} note={streak >= 14 ? "Consistency is a habit" : "Keep showing up"} />
+          <StatCard
+            label="Running experience"
+            value={profile?.runningExperience ? profile.runningExperience.replace("_", " ") : "—"}
+            note="Your running journey"
+          />
           <StatCard label="Events on your list" value={String(myEvents.length)} note={`${myUpcoming.length} upcoming`} />
           <StatCard
             label="Next session"
@@ -136,8 +163,10 @@ export default async function DashboardPage() {
             <p className="text-xs uppercase tracking-[0.22em] text-accent">Profile</p>
             <div className="mt-4 rounded-md border border-foreground/10 bg-surface p-6">
               <div className="flex items-center gap-4">
-                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-accent to-[#8a744f] text-xl font-display text-accent-ink">
-                  {initials(profile?.displayName ?? user.displayName)}
+                <div className="relative flex h-16 w-16 items-center justify-center overflow-hidden rounded-full bg-accent text-xl font-display text-accent-ink">
+                  {profile?.avatarUrl ? (
+                    <Image src={profile.avatarUrl} alt={`${profile.displayName} profile`} fill sizes="64px" className="object-cover" />
+                  ) : initials(profile?.displayName ?? user.displayName)}
                 </div>
                 <div className="min-w-0">
                   <p className="truncate text-xl font-display text-foreground">{profile?.displayName ?? user.displayName}</p>
@@ -185,6 +214,67 @@ export default async function DashboardPage() {
               <LinkButton href="/community" variant="secondary" className="w-full !px-4 !py-2 !text-xs">
                 Open the feed
               </LinkButton>
+            </div>
+
+            <div>
+              <p className="text-xs uppercase tracking-[0.22em] text-accent">Your programme journey</p>
+              <div className="mt-4 space-y-3">
+                {applications.filter((application) => application.status !== "withdrawn").map((application) => (
+                  <Link
+                    key={application.id}
+                    href={application.programme ? `/programmes/${application.programme.slug}/apply` : "/programmes"}
+                    className="block border-y border-foreground/10 py-4 transition hover:border-accent/50"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <p className="font-display text-xl">{application.programme?.title ?? "WAGMI programme"}</p>
+                        <p className="mt-1 text-xs uppercase tracking-[0.12em] text-foreground/45">Application · {applicationStatusLabels[application.status]}</p>
+                      </div>
+                      <span aria-hidden className="text-accent">→</span>
+                    </div>
+                    {application.memberFeedback ? (
+                      <p className="mt-3 line-clamp-2 text-sm leading-6 text-foreground/60">{application.memberFeedback}</p>
+                    ) : null}
+                  </Link>
+                ))}
+                {enrolments.filter((enrolment) => enrolment.status === "active").map((enrolment) => (
+                  <Link
+                    key={enrolment.id}
+                    href={enrolment.programme ? `/programmes/${enrolment.programme.slug}` : "/programmes"}
+                    className="block border-y border-accent/35 bg-accent/5 px-4 py-4"
+                  >
+                    <p className="text-[10px] uppercase tracking-[0.16em] text-accent">Approved participant</p>
+                    <p className="mt-2 font-display text-xl">{enrolment.programme?.title ?? "WAGMI programme"}</p>
+                  </Link>
+                ))}
+                {programmes.map((programme) => {
+                  const setting = settingByProgramme.get(programme.id);
+                  const application = applicationByProgramme.get(programme.id);
+                  if (activeProgrammes.has(programme.id) || application) return null;
+                  const mode = setting?.applicationMode ?? "closed";
+                  return (
+                    <div key={programme.id} className="border-y border-foreground/10 py-4">
+                      <div className="flex items-start justify-between gap-4">
+                        <div>
+                          <p className="font-display text-xl">{programme.title}</p>
+                          <p className="mt-1 text-xs uppercase tracking-[0.12em] text-foreground/45">
+                            {mode === "open" ? "Applications open" : mode === "invite_only" ? "By invitation" : "Applications closed"}
+                          </p>
+                        </div>
+                        {mode !== "closed" ? (
+                          <Link href={`/programmes/${programme.slug}/apply`} className="shrink-0 text-sm underline decoration-accent underline-offset-4">Explore</Link>
+                        ) : null}
+                      </div>
+                    </div>
+                  );
+                })}
+                {applications.length === 0 && programmes.length === 0 ? (
+                  <p className="py-4 text-sm text-foreground/45">Programme opportunities will appear here when available.</p>
+                ) : null}
+                <LinkButton href="/programmes" variant="secondary" className="w-full !px-4 !py-2 !text-xs">
+                  Explore programmes
+                </LinkButton>
+              </div>
             </div>
           </div>
         </div>

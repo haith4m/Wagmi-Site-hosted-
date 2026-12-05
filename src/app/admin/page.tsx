@@ -6,13 +6,13 @@ import { EditorialManager } from "@/components/admin/editorial-manager";
 import { CommunityGalleryManager } from "@/components/admin/community-gallery-manager";
 import { GalleryModeration } from "@/components/admin/gallery-moderation";
 import { PostModeration } from "@/components/admin/post-moderation";
+import { MembershipManager } from "@/components/admin/membership-manager";
 import { LogoutButton } from "@/components/auth/logout-button";
 import { services } from "@/lib/services";
 import { editorialService } from "@/lib/services/editorial";
 import { communityGalleryService } from "@/lib/services/community-gallery";
 import { getCurrentUser } from "@/lib/session";
-import { formatEventDate, formatShortDate, formatTime, initials } from "@/lib/format";
-import { adminUsers } from "@/data/mock-data";
+import { formatEventDate, formatShortDate, formatTime } from "@/lib/format";
 import type { AdminRole } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +22,7 @@ const TABS = [
   { id: "events", label: "Events" },
   { id: "programmes", label: "Programmes" },
   { id: "stories", label: "Runner stories" },
-  { id: "users", label: "Users" },
+  { id: "membership", label: "Membership" },
   { id: "content", label: "Content" },
   { id: "gallery", label: "Gallery" },
   { id: "settings", label: "Settings" },
@@ -32,6 +32,10 @@ type TabId = (typeof TABS)[number]["id"];
 
 function canAdmin(role: AdminRole): boolean {
   return role === "super_admin" || role === "event_manager" || role === "content_moderator";
+}
+
+function canManageMembership(role: AdminRole): boolean {
+  return role === "super_admin" || role === "event_manager";
 }
 
 function StatusBadge({ status }: { status: string }) {
@@ -58,16 +62,16 @@ export default async function AdminPage({
   if (!user) redirect("/login?next=/admin");
   if (!canAdmin(user.role)) redirect("/dashboard");
 
-  const [allEvents, posts, galleryItems, summary, profiles, programmes, stories, galleryAlbums] = await Promise.all([
+  const [allEvents, posts, galleryItems, summary, programmes, stories, galleryAlbums] = await Promise.all([
     services.events.list(),
     services.community.list(),
     services.gallery.list(),
     services.events.getSummary(),
-    services.profiles.list(),
     editorialService.listProgrammes({ includeDrafts: true }),
     editorialService.listStories({ includeDrafts: true }),
     communityGalleryService.listAdminAlbums(),
   ]);
+  if (tab === "membership" && !canManageMembership(user.role)) redirect("/admin?tab=overview");
 
   const publishedEvents = allEvents.filter((e) => e.published);
   const cancelledEvents = allEvents.filter((e) => e.cancelled);
@@ -103,7 +107,7 @@ export default async function AdminPage({
       {/* Tab bar */}
       <section className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <nav className="flex flex-wrap gap-2 rounded-2xl border border-foreground/10 bg-surface p-2" aria-label="Admin sections">
-          {TABS.map((t) => (
+          {TABS.filter((t) => t.id !== "membership" || canManageMembership(user.role)).map((t) => (
             <Link
               key={t.id}
               href={`/admin?tab=${t.id}`}
@@ -180,10 +184,6 @@ export default async function AdminPage({
                       <span>Gallery items</span>
                       <span className="font-black text-foreground">{galleryItems.filter((g) => g.status === "published").length}</span>
                     </li>
-                    <li className="flex items-center justify-between gap-3 pt-2">
-                      <span>Members</span>
-                      <span className="font-black text-foreground">{profiles.length}</span>
-                    </li>
                   </ul>
                 </div>
               </div>
@@ -241,33 +241,7 @@ export default async function AdminPage({
           </div>
         )}
 
-        {tab === "users" && (
-          <div>
-            <h2 className="text-2xl font-black text-foreground">Members</h2>
-            <p className="mt-1 text-sm text-muted">{adminUsers.length} people in the club</p>
-            <div className="mt-6 overflow-hidden rounded-3xl border border-foreground/10 bg-surface">
-              <div className="hidden grid-cols-[1.4fr_1fr_0.6fr_0.8fr] gap-4 border-b border-foreground/10 px-5 py-3 text-xs uppercase tracking-[0.16em] text-muted/80 lg:grid">
-                <p>Member</p>
-                <p>Email</p>
-                <p>Role</p>
-                <p className="text-right">Last active</p>
-              </div>
-              {adminUsers.map((u) => (
-                <div key={u.id} className="grid grid-cols-1 gap-3 border-b border-foreground/5 px-5 py-4 last:border-0 lg:grid-cols-[1.4fr_1fr_0.6fr_0.8fr] lg:items-center lg:gap-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/20 text-xs font-black text-accent">
-                      {initials(u.name)}
-                    </div>
-                    <p className="font-bold text-foreground">{u.name}</p>
-                  </div>
-                  <p className="text-sm text-muted">{u.email}</p>
-                  <div><Badge tone={u.status === "Admin" ? "accent" : "neutral"}>{u.status}</Badge></div>
-                  <p className="text-sm text-muted/80 lg:text-right">{u.lastActive}</p>
-                </div>
-              ))}
-            </div>
-            </div>
-        )}
+        {tab === "membership" && canManageMembership(user.role) && <MembershipManager />}
         {tab === "programmes" && (
           <EditorialManager kind="programmes" programmes={programmes} stories={stories} />
         )}

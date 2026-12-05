@@ -2,7 +2,7 @@ import { MockAuthService } from "@/lib/services/auth";
 import { MockCommunityService } from "@/lib/services/community";
 import { eventsDatabaseConfigured, MockEventsService, SupabaseEventsService, type EventsService } from "@/lib/services/events";
 import { MockGalleryService } from "@/lib/services/gallery";
-import { MockProfilesService } from "@/lib/services/profiles";
+import { SupabaseProfilesService } from "@/lib/services/profiles";
 
 export { CATEGORY_LABELS, GRADIENT_OPTIONS } from "@/lib/services/event-constants";
 
@@ -14,14 +14,14 @@ export { CATEGORY_LABELS, GRADIENT_OPTIONS } from "@/lib/services/event-constant
  */
 const auth = new MockAuthService();
 const events: EventsService = eventsDatabaseConfigured() ? new SupabaseEventsService() : new MockEventsService();
-const profiles = new MockProfilesService();
+const profiles = new SupabaseProfilesService();
 const gallery = new MockGalleryService();
 const community = new MockCommunityService();
 
 export interface Services {
   auth: MockAuthService;
   events: EventsService;
-  profiles: MockProfilesService;
+  profiles: SupabaseProfilesService;
   gallery: MockGalleryService;
   community: MockCommunityService;
 }

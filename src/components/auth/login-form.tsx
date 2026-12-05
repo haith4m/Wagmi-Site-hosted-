@@ -8,7 +8,13 @@ import { Field, Input } from "@/components/ui/form";
 
 type LoginMode = "password" | "email";
 
-export function LoginForm({ initialError }: { initialError?: string }) {
+export function LoginForm({
+  initialError,
+  redirectTo = "/dashboard",
+}: {
+  initialError?: string;
+  redirectTo?: string;
+}) {
   const router = useRouter();
   const [mode, setMode] = useState<LoginMode>("password");
   const [email, setEmail] = useState("");
@@ -38,7 +44,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
         setError(data.error ?? "Could not sign in.");
         return;
       }
-      router.push("/dashboard");
+      router.push(redirectTo);
       router.refresh();
     } catch {
       setError("Network error — please try again.");
@@ -56,7 +62,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
       const res = await fetch("/api/auth/email-link", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, next: redirectTo }),
       });
       const data = (await res.json()) as { error?: string; message?: string };
       if (!res.ok) {
@@ -93,7 +99,7 @@ export function LoginForm({ initialError }: { initialError?: string }) {
         setError(data.error ?? "The sign-in code could not be verified.");
         return;
       }
-      router.push("/dashboard");
+      router.push(redirectTo);
       router.refresh();
     } catch {
       setError("Network error — please try again.");

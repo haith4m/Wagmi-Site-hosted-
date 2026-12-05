@@ -2,11 +2,18 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SignupForm } from "@/components/auth/signup-form";
 import { getCurrentUser } from "@/lib/session";
+import { safeReturnPath } from "@/lib/safe-return-path";
 
 export const dynamic = "force-dynamic";
 
-export default async function SignupPage() {
-  if (await getCurrentUser()) return redirect("/dashboard");
+export default async function SignupPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ next?: string | string[] }>;
+}) {
+  const [user, query] = await Promise.all([getCurrentUser(), searchParams]);
+  const redirectTo = safeReturnPath(query.next);
+  if (user) return redirect(redirectTo);
 
   return (
     <main className="bg-background text-foreground">
@@ -32,11 +39,11 @@ export default async function SignupPage() {
             Free to join. Built for people who keep showing up.
           </p>
           <div className="rule-t mt-8 pt-8">
-            <SignupForm />
+            <SignupForm redirectTo={redirectTo} />
           </div>
           <p className="mt-6 text-sm text-foreground/45">
             Already a member?{" "}
-            <Link href="/login" className="font-semibold text-accent transition hover:text-accent/85">
+            <Link href={`/login?next=${encodeURIComponent(redirectTo)}`} className="font-semibold text-accent transition hover:text-accent/85">
               Sign in
             </Link>
           </p>

@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 
-export function SignupForm() {
+export function SignupForm({ redirectTo = "/dashboard" }: { redirectTo?: string }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +26,7 @@ export function SignupForm() {
           displayName: form.get("displayName"),
           email: form.get("email"),
           password: form.get("password"),
+          next: redirectTo,
         }),
       });
       const data = (await res.json()) as { error?: string; needsEmailConfirmation?: boolean };
@@ -36,7 +38,7 @@ export function SignupForm() {
         setNotice("Check your email to confirm your account, then sign in.");
         return;
       }
-      router.push("/dashboard");
+      router.push(redirectTo);
       router.refresh();
     } catch {
       setError("Network error — please try again.");
@@ -52,7 +54,14 @@ export function SignupForm() {
           {error}
         </p>
       )}
-      {notice && <p role="status" className="border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-foreground">{notice}</p>}
+      {notice && (
+        <p role="status" className="border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-foreground">
+          {notice}{" "}
+          <Link href={`/login?next=${encodeURIComponent(redirectTo)}`} className="font-semibold underline decoration-accent underline-offset-4">
+            Sign in to continue
+          </Link>
+        </p>
+      )}
       <Field label="Full name" htmlFor="displayName">
         <Input id="displayName" name="displayName" placeholder="e.g. Jordan Smith" required minLength={3} autoComplete="name" />
       </Field>

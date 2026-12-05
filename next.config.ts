@@ -20,6 +20,11 @@ const nextConfig: NextConfig = {
           hostname: storageUrl.hostname,
           port: storageUrl.port || undefined,
           pathname: "/storage/v1/object/public/editorial-media/**",
+        }, {
+          protocol: storageUrl.protocol === "http:" ? "http" : "https",
+          hostname: storageUrl.hostname,
+          port: storageUrl.port || undefined,
+          pathname: "/storage/v1/object/sign/member-avatars/**",
         }]
       : [],
   },

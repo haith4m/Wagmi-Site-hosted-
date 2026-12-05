@@ -6,6 +6,7 @@ import { EditorialMedia } from "@/components/editorial/editorial-media";
 import { HeadingReveal, ScrollReveal } from "@/components/motion/scroll-reveal";
 import { getCurrentUser } from "@/lib/session";
 import { editorialService } from "@/lib/services/editorial";
+import { SupabaseMembershipService } from "@/lib/services/membership";
 
 export const dynamic = "force-dynamic";
 
@@ -65,6 +66,9 @@ export default async function ProgrammeDetailPage({ params, searchParams }: Prop
     includeDrafts: preview,
     programmeId: programme.id,
   });
+  const applicationSettings = preview
+    ? null
+    : await new SupabaseMembershipService().getApplicationSettings(programme.id);
 
   return (
     <main className="bg-background text-foreground">
@@ -91,6 +95,24 @@ export default async function ProgrammeDetailPage({ params, searchParams }: Prop
             <p className="mt-2 font-display text-2xl">{programme.communityPlaces}</p>
           </div>
         </div>
+        {!preview && applicationSettings ? (
+          <div className="mt-8 flex flex-wrap items-center gap-5">
+            {applicationSettings.applicationMode === "open" ? (
+              <Link href={`/programmes/${programme.slug}/apply`} className="inline-flex items-center gap-3 bg-accent px-5 py-3 font-kicker text-[10px] uppercase tracking-[0.16em] text-accent-ink hover:bg-accent/85">
+                Apply for this programme <span aria-hidden>→</span>
+              </Link>
+            ) : (
+              <p className="font-kicker text-[10px] uppercase tracking-[0.16em] text-muted">
+                {applicationSettings.applicationMode === "closed" ? "Applications are currently closed" : "Applications by invitation"}
+              </p>
+            )}
+            {applicationSettings.applicationMode === "invite_only" ? (
+              <Link href={`/programmes/${programme.slug}/apply`} className="text-sm underline decoration-accent underline-offset-4">
+                Sign in to check an invitation
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
       </header>
 
       {programme.heroPhotoUrl ? (

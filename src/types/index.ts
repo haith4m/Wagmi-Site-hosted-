@@ -52,10 +52,16 @@ export interface Profile {
   id: string;
   userId: string;
   displayName: string;
+  firstName?: string;
+  lastName?: string;
   username: string;
   bio: string;
   location: string;
   avatarUrl: string | null;
+  runningExperience?: "starting" | "occasional" | "regular" | "race_training" | null;
+  runningReasons?: string[];
+  runningGoals?: string[];
+  onboardingCompletedAt?: string | null;
   runningInterests: string[];
   favouriteActivities: string[];
   streak: number;

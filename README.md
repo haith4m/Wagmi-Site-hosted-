@@ -48,6 +48,25 @@ The login page supports password sign-in, email-link/code sign-in, and password 
 
 WAGMI-branded templates for authentication and security emails are in `supabase/templates` and the CLI-supported templates are configured in `supabase/config.jsonc`. The production project uses custom SMTP. Apply the sign-in template in Supabase under **Authentication → Emails → Templates → Magic Link**: it includes both `{{ .Token }}` and `{{ .ConfirmationURL }}` so people can enter the emailed code on `/login` or use the secure link. The app verifies entered codes through Supabase Auth; codes are single-use and expire according to the Auth configuration. The Password Recovery template uses `{{ .ConfirmationURL }}` so the app can establish a reset session before accepting a new password. Use a verified WAGMI sender address and set the sender display name to WAGMI Club; keep SMTP credentials out of source control.
 
+## Member onboarding and race programme applications
+
+Apply `supabase/migrations/20261205002000_member_onboarding.sql` after the profile schema. It adds member names, private profile answers, onboarding completion, and a private, image-optimised avatar bucket. Apply `supabase/migrations/20261205003000_programme_enrolment.sql` after both the profile/onboarding and editorial programme migrations. It adds configurable application questions, private applications, invitation records, status history, independent per-programme access, reviewer notes, and an email outbox. The follow-up `20261205004000_fix_programme_question_validation.sql` corrects empty-array initialization in the question-configuration RPC. These migrations preserve existing records; review them in staging before applying them to production.
+
+New members complete the welcome flow after their first sign-in. General membership does not grant programme access. The Big Half application mode starts closed; TCS London Marathon starts invite-only. `super_admin` and `event_manager` roles can review applications, invite members, configure questions, and assign or remove access. `content_moderator` roles cannot read member applications, private profile answers, or reviewer notes. Application and access changes are checked by database RPCs as well as by the application routes.
+
+Programme status notifications are sent by the Next.js server through SMTP and recorded in the database outbox. Configure these server-only environment variables in the deployment environment (do not use `NEXT_PUBLIC_` prefixes or commit actual credentials):
+
+```text
+APP_BASE_URL=https://wagmiclub.co.uk
+SMTP_HOST=your-smtp-host
+SMTP_PORT=587
+SMTP_USER=your-smtp-username
+SMTP_PASSWORD=your-smtp-password
+SMTP_FROM=WAGMI Club <your-verified-sender@example.com>
+```
+
+Email failures do not undo a saved application or approval; they remain visible as failed outbox records and can be retried while the retry limit remains. The application stores only the answers needed for programme review. Do not enter medical or other sensitive information, and obtain consent before publishing identifiable stories or photographs.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:

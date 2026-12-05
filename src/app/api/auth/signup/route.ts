@@ -1,11 +1,12 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { safeReturnPath } from "@/lib/safe-return-path";
 
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
-    const body = (await request.json()) as { displayName?: string; email?: string; password?: string };
+    const body = (await request.json()) as { displayName?: string; email?: string; password?: string; next?: string };
     const displayName = body.displayName?.trim() ?? "";
     const email = body.email?.trim() ?? "";
     const password = body.password ?? "";
@@ -13,11 +14,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Enter your name, email, and a password of at least 8 characters." }, { status: 400 });
     }
 
+    const emailRedirectTo = new URL("/auth/callback", request.url);
+    emailRedirectTo.searchParams.set("next", safeReturnPath(body.next));
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
-      options: { data: { display_name: displayName } },
+      options: {
+        data: { display_name: displayName },
+        emailRedirectTo: emailRedirectTo.toString(),
+      },
     });
     if (error) return NextResponse.json({ error: error.message }, { status: 400 });
 

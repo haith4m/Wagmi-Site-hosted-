@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { redirect } from "next/navigation";
 import { Badge } from "@/components/ui/form";
 import { ProfileEditor } from "@/components/profile/profile-editor";
@@ -19,6 +20,7 @@ export default async function ProfilePage() {
   ]);
 
   if (!profile) redirect("/dashboard");
+  if (!profile.onboardingCompletedAt) redirect("/onboarding");
 
   const eventIds = new Set(
     participants.filter((p) => p.status !== "canceled").map((p) => p.eventId),
@@ -37,8 +39,10 @@ export default async function ProfilePage() {
         <div className="relative mx-auto max-w-5xl px-4 pb-10 pt-14 sm:px-6 lg:px-8">
           <p className="text-xs uppercase tracking-[0.22em] text-accent">Profile</p>
           <div className="mt-6 flex flex-col gap-8 sm:flex-row sm:items-center">
-            <div className="flex h-28 w-28 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-accent to-[#8a744f] text-4xl font-display text-accent-ink shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
-              {initials(profile.displayName)}
+            <div className="relative flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent text-4xl font-display text-accent-ink">
+              {profile.avatarUrl ? (
+                <Image src={profile.avatarUrl} alt={`${profile.displayName} profile`} fill sizes="112px" className="object-cover" />
+              ) : initials(profile.displayName)}
             </div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-3">
@@ -46,7 +50,7 @@ export default async function ProfilePage() {
                 <Badge tone={user.role === "member" ? "neutral" : "accent"}>{user.role}</Badge>
               </div>
               <p className="mt-1 text-foreground/45">@{profile.username}</p>
-              <p className="mt-3 max-w-xl text-foreground/60">{profile.bio}</p>
+              {profile.bio ? <p className="mt-3 max-w-xl text-foreground/60">{profile.bio}</p> : null}
             </div>
           </div>
         </div>
@@ -70,8 +74,10 @@ export default async function ProfilePage() {
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-xs uppercase tracking-[0.16em] text-foreground/35">Day streak</dt>
-                  <dd className="mt-1 font-semibold text-accent">{profile.streak} days</dd>
+                  <dt className="text-xs uppercase tracking-[0.16em] text-foreground/35">Running experience</dt>
+                  <dd className="mt-1 font-semibold text-foreground">
+                    {profile.runningExperience?.replace("_", " ") || "Not set"}
+                  </dd>
                 </div>
               </dl>
 
@@ -87,6 +93,18 @@ export default async function ProfilePage() {
                   ))
                 )}
               </div>
+              {profile.runningGoals?.length ? (
+                <>
+                  <h3 className="mt-7 text-xs font-semibold uppercase tracking-[0.16em] text-foreground/35">Goals</h3>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {profile.runningGoals.map((goal) => (
+                      <span key={goal} className="rounded-full border border-foreground/10 bg-foreground/5 px-3 py-1 text-xs text-foreground/70">
+                        {goal.replaceAll("_", " ")}
+                      </span>
+                    ))}
+                  </div>
+                </>
+              ) : null}
             </div>
 
             <div className="rounded-md border border-foreground/10 bg-surface p-6">
@@ -96,10 +114,6 @@ export default async function ProfilePage() {
               </div>
             </div>
 
-            <p className="text-xs leading-5 text-foreground/35">
-              Avatar, settings, and verified badges arrive with Supabase Auth &amp; Storage. Your profile is
-              mock-backed today so nothing is persisted yet.
-            </p>
           </div>
 
           {/* Right: activity history */}

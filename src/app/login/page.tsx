@@ -3,16 +3,18 @@ import Image from "next/image";
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/auth/login-form";
 import { getCurrentUser } from "@/lib/session";
+import { safeReturnPath } from "@/lib/safe-return-path";
 
 export const dynamic = "force-dynamic";
 
 type Props = {
-  searchParams: Promise<{ auth?: string | string[] }>;
+  searchParams: Promise<{ auth?: string | string[]; next?: string | string[] }>;
 };
 
 export default async function LoginPage({ searchParams }: Props) {
   const [user, query] = await Promise.all([getCurrentUser(), searchParams]);
-  if (user) redirect("/dashboard");
+  const redirectTo = safeReturnPath(query.next);
+  if (user) redirect(redirectTo);
   const authStatus = Array.isArray(query.auth) ? query.auth[0] : query.auth;
   const initialError =
     authStatus === "link-error"
@@ -44,11 +46,11 @@ export default async function LoginPage({ searchParams }: Props) {
             Your sessions, RSVPs, and streak are waiting.
           </p>
           <div className="rule-t mt-8 pt-8">
-            <LoginForm initialError={initialError} />
+            <LoginForm initialError={initialError} redirectTo={redirectTo} />
           </div>
           <p className="mt-6 text-sm text-foreground/45">
             New here?{" "}
-            <Link href="/signup" className="font-semibold text-accent transition hover:text-accent/85">
+            <Link href={`/signup?next=${encodeURIComponent(redirectTo)}`} className="font-semibold text-accent transition hover:text-accent/85">
               Create an account
             </Link>
           </p>
